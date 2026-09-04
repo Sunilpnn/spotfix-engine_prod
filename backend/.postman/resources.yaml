@@ -1,0 +1,8 @@
+# Use this workspace to collaborate
+workspace:
+  id: a17edbc9-4fb4-4004-b71a-8741dc3dec57
+
+localResources:
+  specs:
+    - ../spot-fix/target/classes/swagger/api.yml
+    - ../spot-fix/src/main/resources/swagger/api.yml
