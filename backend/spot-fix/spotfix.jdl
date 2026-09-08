@@ -1,0 +1,400 @@
+// ===================================================================
+// Enumerations
+// ===================================================================
+
+enum AttachmentType {
+  IMAGE,
+  VIDEO,
+  AUDIO,
+  PDF,
+  DOCUMENT,
+  CONTRACTOR_UPDATE,
+  COMPLETION_REPORT,
+  AUDIT_PROOF
+}
+
+enum TicketStatus {
+  OPEN,
+  UNDER_REVIEW,
+  APPROVED,
+  ASSIGNED,
+  IN_PROGRESS,
+  RESOLVED,
+  REJECTED,
+  CLOSED
+}
+
+enum Priority {
+  LOW,
+  MEDIUM,
+  HIGH,
+  URGENT
+}
+
+enum WorkStatus {
+  PLANNED,
+  ASSIGNED,
+  ACTIVE,
+  ON_HOLD,
+  DELAYED,
+  COMPLETED,
+  CANCELLED
+}
+
+enum VoteType {
+  UPVOTE,
+  DOWNVOTE
+}
+
+enum Visibility {
+  PUBLIC,
+  PRIVATE
+}
+
+enum TicketCategory {
+  ROAD_DAMAGE,
+  WATER_SUPPLY,
+  STREET_LIGHT,
+  DRAINAGE,
+  GARBAGE,
+  ELECTRICITY,
+  TREE,
+  HEALTH_AND_SANITATION,
+  PUBLIC_INFRASTRUCTURE,
+  OTHER
+}
+
+enum UserRole {
+  CITIZEN,
+  WARD_MEMBER,
+  PANCHAYAT_SECRETARY,
+  ADMIN
+}
+
+enum PointReason {
+  COMPLAINT_REGISTERED,
+  TASK_COMMITTED,
+  WORK_INVOLVED,
+  WORK_COMPLETED,
+  PROPOSAL_CREATED,
+  AUDIT_VERIFIED,
+  CIVIC_VOTE_CAST
+}
+
+enum DelegationScope {
+  ALL,
+  CATEGORY_SPECIFIC
+}
+
+enum ProposalStatus {
+  DRAFT,
+  GATHERING_SUPPORT,
+  SUBMITTED_TO_WARD_SABHA,
+  AGENDA_APPROVED,
+  SANCTIONED,
+  REJECTED,
+  COMPLETED
+}
+
+enum FundSource {
+  PANCHAYAT_OWN_FUND,
+  STATE_PLAN_FUND,
+  CFC_GRANT,
+  WARD_DEVELOPMENT_FUND,
+  CSR_OR_PUBLIC_CONTRIBUTION
+}
+
+// ===================================================================
+// Spatial & Administrative Entities
+// ===================================================================
+
+entity GramaPanchayat {
+  name String required maxlength(100)
+  lsgdCode String required unique maxlength(20)
+  district String required maxlength(50)
+  block String maxlength(50)
+}
+
+entity Ward {
+  wardNumber Integer required min(1) max(50)
+  name String required maxlength(100)
+  delimitationYear Integer required
+  totalVoters Integer min(0)
+  description TextBlob
+}
+
+entity WardTenure {
+  startDate LocalDate required
+  endDate LocalDate
+  electionYear Integer required
+  active Boolean required
+}
+
+entity Location {
+  addressText String required maxlength(500)
+  landmark String maxlength(150)
+  latitude Double min(-90) max(90)
+  longitude Double min(-180) max(180)
+}
+
+// ===================================================================
+// User Context & Citizen Agency
+// ===================================================================
+
+entity UserProfile {
+  phone String maxlength(20)
+  address TextBlob
+  avatarUrl String maxlength(500)
+  bio TextBlob
+  userRole UserRole required
+  totalPoints Integer min(0) required
+  voterIdNumber String maxlength(30)
+  isVerifiedResident Boolean required
+}
+
+entity ProxyDelegation {
+  scope DelegationScope required
+  category TicketCategory
+  delegatedDate Instant required
+  expiryDate Instant
+  active Boolean required
+}
+
+entity PointTransaction {
+  points Integer required
+  reason PointReason required
+  earnedDate Instant required
+  referenceId Long
+}
+
+// ===================================================================
+// Civic Grievances & Service Delivery
+// ===================================================================
+
+entity Ticket {
+  title String required maxlength(200)
+  description TextBlob required
+  status TicketStatus required
+  priority Priority required
+  visibility Visibility required
+  category TicketCategory required
+  createdDate Instant required
+  updatedDate Instant
+  expectedResolutionDate Instant
+  resolvedDate Instant
+  aiSummary TextBlob
+  aiDuplicate Boolean
+  duplicateScore Double min(0) max(1)
+  aiConfidence Double min(0) max(1)
+  deleted Boolean required
+  deletedDate Instant
+}
+
+entity TicketStatusHistory {
+  oldStatus TicketStatus required
+  newStatus TicketStatus required
+  changedDate Instant required
+}
+
+entity TicketVote {
+  voteType VoteType required
+  createdDate Instant required
+}
+
+entity Comment {
+  title String maxlength(100)
+  content TextBlob required
+  createdDate Instant required
+  updatedDate Instant
+  deleted Boolean required
+  deletedDate Instant
+}
+
+entity Attachment {
+  attachmentType AttachmentType required
+  fileName String required maxlength(255)
+  filePath String required maxlength(500)
+  fileType String maxlength(50)
+  fileSize Long min(0)
+  checksum String maxlength(64)
+  uploadedDate Instant required
+  file AnyBlob
+  transcript TextBlob
+  durationSeconds Integer min(0)
+  language String maxlength(10)
+  deleted Boolean required
+  updatedDate Instant
+  deletedDate Instant
+}
+
+// ===================================================================
+// Bottom-Up Direct Democracy & Proposals
+// ===================================================================
+
+entity WardProposal {
+  title String required maxlength(200)
+  description TextBlob required
+  category TicketCategory required
+  estimatedCost BigDecimal min(0)
+  status ProposalStatus required
+  wardSabhaEligible Boolean required
+  supportCount Integer min(0) required
+  createdDate Instant required
+  deadline Instant
+}
+
+entity WardProposalVote {
+  voteType VoteType required
+  voteWeight Integer min(1) required
+  votedDate Instant required
+}
+
+// ===================================================================
+// Operations, Public Finance & Accountability
+// ===================================================================
+
+entity Department {
+  name String required unique maxlength(150)
+  description TextBlob
+  contactEmail String maxlength(254)
+  contactPhone String maxlength(20)
+  active Boolean required
+}
+
+entity WardBudgetAllocation {
+  financialYear String required maxlength(10)
+  schemeName String required maxlength(150)
+  allocatedAmount BigDecimal required min(0)
+  expendedAmount BigDecimal min(0)
+  fundSource FundSource required
+}
+
+entity WorkPlan {
+  title String required maxlength(200)
+  estimatedCost BigDecimal min(0)
+  startedDate Instant
+  expectedCompletionDate Instant
+  actualCompletionDate Instant
+  completionPercentage Integer min(0) max(100)
+  status WorkStatus required
+  remarks TextBlob
+  deleted Boolean required
+  deletedDate Instant
+}
+
+entity WorkAssignment {
+  assignedDate Instant required
+  roleDescription String maxlength(200)
+}
+
+entity BudgetLedger {
+  fundSource FundSource required
+  sanctionOrderNumber String required maxlength(100)
+  allocatedAmount BigDecimal required min(0)
+  disbursedAmount BigDecimal min(0)
+  transactionDate Instant required
+  contractorName String maxlength(150)
+  contractorPanOrGstin String maxlength(20)
+  invoiceUrl String maxlength(500)
+}
+
+entity MilestoneAudit {
+  verifiedMilestone String required maxlength(100)
+  isSatisfactory Boolean required
+  auditDate Instant required
+  remarks TextBlob
+  latitude Double min(-90) max(90)
+  longitude Double min(-180) max(180)
+}
+
+entity WardMemberRating {
+  ratingScore Integer min(1) max(5) required
+  responsivenessScore Integer min(1) max(5)
+  executionScore Integer min(1) max(5)
+  feedback TextBlob
+  createdDate Instant required
+}
+
+// ===================================================================
+// Relationships
+// ===================================================================
+
+relationship ManyToOne {
+  Ward{panchayat required} to GramaPanchayat
+  Location{ward required} to Ward
+  UserProfile{ward required} to Ward
+
+  WardTenure{ward required} to Ward
+  WardTenure{member(login) required} to User with builtInEntity
+
+  ProxyDelegation{ward required} to Ward
+  ProxyDelegation{delegator(login) required} to User with builtInEntity
+  ProxyDelegation{delegatee(login) required} to User with builtInEntity
+
+  Ticket{reportedBy(login) required} to User with builtInEntity
+  Ticket{location required} to Location
+  Ticket{ward required} to Ward
+  Ticket{assignedDepartment} to Department
+  Ticket{duplicateTicket} to Ticket
+
+  TicketStatusHistory{ticket required} to Ticket
+  TicketStatusHistory{changedBy(login) required} to User with builtInEntity
+
+  TicketVote{ticket required} to Ticket
+  TicketVote{user(login) required} to User with builtInEntity
+
+  Comment{ticket} to Ticket
+  Comment{wardProposal} to WardProposal
+  Comment{user(login) required} to User with builtInEntity
+
+  Attachment{ticket} to Ticket
+  Attachment{wardProposal} to WardProposal
+  Attachment{milestoneAudit} to MilestoneAudit
+  Attachment{uploadedBy(login) required} to User with builtInEntity
+
+  WardProposal{ward required} to Ward
+  WardProposal{proposer(login) required} to User with builtInEntity
+
+  WardProposalVote{proposal required} to WardProposal
+  WardProposalVote{voter(login) required} to User with builtInEntity
+
+  WardBudgetAllocation{ward required} to Ward
+
+  WorkPlan{ticket} to Ticket
+  WorkPlan{wardProposal} to WardProposal
+  WorkPlan{department required} to Department
+  WorkPlan{wardBudgetAllocation} to WardBudgetAllocation
+
+  WorkAssignment{workPlan required} to WorkPlan
+  WorkAssignment{member(login) required} to User with builtInEntity
+
+  BudgetLedger{workPlan required} to WorkPlan
+
+  MilestoneAudit{workPlan required} to WorkPlan
+  MilestoneAudit{auditor(login) required} to User with builtInEntity
+
+  WardMemberRating{wardTenure required} to WardTenure
+  WardMemberRating{citizen(login) required} to User with builtInEntity
+
+  PointTransaction{user(login) required} to User with builtInEntity
+}
+
+relationship OneToOne {
+  UserProfile{user(login) required} to User with builtInEntity
+}
+
+// ===================================================================
+// Generator Configurations
+// ===================================================================
+
+paginate GramaPanchayat, Ward, WardTenure, Location with pagination
+paginate UserProfile, ProxyDelegation, PointTransaction with pagination
+paginate Ticket, WorkPlan, WorkAssignment, Department with pagination
+paginate WardProposal, WardBudgetAllocation, BudgetLedger with pagination
+paginate MilestoneAudit, WardMemberRating, Attachment, Comment with pagination
+
+paginate TicketStatusHistory, TicketVote, WardProposalVote with infinite-scroll
+
+dto * with mapstruct
+service * with serviceImpl
+filter Ticket, WardProposal, WorkPlan, BudgetLedger, MilestoneAudit, WardMemberRating, ProxyDelegation

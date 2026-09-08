@@ -1,0 +1,52 @@
+{
+  "annotations": {
+    "changelogDate": "20260904093509"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "financialYear",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "10"
+    },
+    {
+      "fieldName": "schemeName",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "150"
+    },
+    {
+      "fieldName": "allocatedAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "expendedAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "fundSource",
+      "fieldType": "FundSource",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PANCHAYAT_OWN_FUND,STATE_PLAN_FUND,CFC_GRANT,WARD_DEVELOPMENT_FUND,CSR_OR_PUBLIC_CONTRIBUTION"
+    }
+  ],
+  "name": "WardBudgetAllocation",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "ward",
+      "relationshipName": "ward",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

@@ -1,0 +1,81 @@
+{
+  "annotations": {
+    "changelogDate": "20260904093507"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "title",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "200"
+    },
+    {
+      "fieldName": "description",
+      "fieldType": "TextBlob",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "TicketCategory",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ROAD_DAMAGE,WATER_SUPPLY,STREET_LIGHT,DRAINAGE,GARBAGE,ELECTRICITY,TREE,HEALTH_AND_SANITATION,PUBLIC_INFRASTRUCTURE,OTHER"
+    },
+    {
+      "fieldName": "estimatedCost",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "ProposalStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DRAFT,GATHERING_SUPPORT,SUBMITTED_TO_WARD_SABHA,AGENDA_APPROVED,SANCTIONED,REJECTED,COMPLETED"
+    },
+    {
+      "fieldName": "wardSabhaEligible",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "supportCount",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min", "required"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "createdDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "deadline",
+      "fieldType": "Instant"
+    }
+  ],
+  "jpaMetamodelFiltering": true,
+  "name": "WardProposal",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "ward",
+      "relationshipName": "ward",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "proposer",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

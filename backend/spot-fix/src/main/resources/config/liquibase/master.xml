@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <property name="now" value="current_timestamp" dbms="postgresql"/>
+    <property name="floatType" value="float4" dbms="postgresql"/>
+    <property name="clobType" value="clob" dbms="postgresql"/>
+    <property name="blobType" value="blob" dbms="postgresql"/>
+    <property name="uuidType" value="uuid" dbms="postgresql"/>
+    <property name="datetimeType" value="datetime" dbms="postgresql"/>
+    <property name="timeType" value="time(6)" dbms="postgresql"/>
+
+    <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035018_added_entity_Ward.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035019_added_entity_Location.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035020_added_entity_Ticket.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035021_added_entity_TicketStatusHistory.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035022_added_entity_TicketVote.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035023_added_entity_Department.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035024_added_entity_WorkPlan.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035025_added_entity_Attachment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035026_added_entity_UserProfile.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035027_added_entity_Comment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093503_added_entity_GramaPanchayat.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093504_added_entity_WardTenure.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093505_added_entity_ProxyDelegation.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093506_added_entity_PointTransaction.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093507_added_entity_WardProposal.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093508_added_entity_WardProposalVote.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093509_added_entity_WardBudgetAllocation.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093510_added_entity_WorkAssignment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093511_added_entity_BudgetLedger.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093512_added_entity_MilestoneAudit.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093513_added_entity_WardMemberRating.xml" relativeToChangelogFile="false"/>
+    <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
+    <include file="config/liquibase/changelog/20260904035019_added_entity_constraints_Location.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035020_added_entity_constraints_Ticket.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035021_added_entity_constraints_TicketStatusHistory.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035022_added_entity_constraints_TicketVote.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035024_added_entity_constraints_WorkPlan.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035025_added_entity_constraints_Attachment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035026_added_entity_constraints_UserProfile.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035027_added_entity_constraints_Comment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904035018_added_entity_constraints_Ward.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093504_added_entity_constraints_WardTenure.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093505_added_entity_constraints_ProxyDelegation.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093506_added_entity_constraints_PointTransaction.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093507_added_entity_constraints_WardProposal.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093508_added_entity_constraints_WardProposalVote.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093509_added_entity_constraints_WardBudgetAllocation.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093510_added_entity_constraints_WorkAssignment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093511_added_entity_constraints_BudgetLedger.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093512_added_entity_constraints_MilestoneAudit.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260904093513_added_entity_constraints_WardMemberRating.xml" relativeToChangelogFile="false"/>
+    <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
+    <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
+</databaseChangeLog>

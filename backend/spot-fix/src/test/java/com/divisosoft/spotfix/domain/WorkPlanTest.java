@@ -1,0 +1,76 @@
+package com.divisosoft.spotfix.domain;
+
+import static com.divisosoft.spotfix.domain.DepartmentTestSamples.*;
+import static com.divisosoft.spotfix.domain.TicketTestSamples.*;
+import static com.divisosoft.spotfix.domain.WardBudgetAllocationTestSamples.*;
+import static com.divisosoft.spotfix.domain.WardProposalTestSamples.*;
+import static com.divisosoft.spotfix.domain.WorkPlanTestSamples.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.divisosoft.spotfix.web.rest.TestUtil;
+import org.junit.jupiter.api.Test;
+
+class WorkPlanTest {
+
+    @Test
+    void equalsVerifier() throws Exception {
+        TestUtil.equalsVerifier(WorkPlan.class);
+        WorkPlan workPlan1 = getWorkPlanSample1();
+        WorkPlan workPlan2 = new WorkPlan();
+        assertThat(workPlan1).isNotEqualTo(workPlan2);
+
+        workPlan2.setId(workPlan1.getId());
+        assertThat(workPlan1).isEqualTo(workPlan2);
+
+        workPlan2 = getWorkPlanSample2();
+        assertThat(workPlan1).isNotEqualTo(workPlan2);
+    }
+
+    @Test
+    void ticketTest() {
+        WorkPlan workPlan = getWorkPlanRandomSampleGenerator();
+        Ticket ticketBack = getTicketRandomSampleGenerator();
+
+        workPlan.setTicket(ticketBack);
+        assertThat(workPlan.getTicket()).isEqualTo(ticketBack);
+
+        workPlan.ticket(null);
+        assertThat(workPlan.getTicket()).isNull();
+    }
+
+    @Test
+    void wardProposalTest() {
+        WorkPlan workPlan = getWorkPlanRandomSampleGenerator();
+        WardProposal wardProposalBack = getWardProposalRandomSampleGenerator();
+
+        workPlan.setWardProposal(wardProposalBack);
+        assertThat(workPlan.getWardProposal()).isEqualTo(wardProposalBack);
+
+        workPlan.wardProposal(null);
+        assertThat(workPlan.getWardProposal()).isNull();
+    }
+
+    @Test
+    void departmentTest() {
+        WorkPlan workPlan = getWorkPlanRandomSampleGenerator();
+        Department departmentBack = getDepartmentRandomSampleGenerator();
+
+        workPlan.setDepartment(departmentBack);
+        assertThat(workPlan.getDepartment()).isEqualTo(departmentBack);
+
+        workPlan.department(null);
+        assertThat(workPlan.getDepartment()).isNull();
+    }
+
+    @Test
+    void wardBudgetAllocationTest() {
+        WorkPlan workPlan = getWorkPlanRandomSampleGenerator();
+        WardBudgetAllocation wardBudgetAllocationBack = getWardBudgetAllocationRandomSampleGenerator();
+
+        workPlan.setWardBudgetAllocation(wardBudgetAllocationBack);
+        assertThat(workPlan.getWardBudgetAllocation()).isEqualTo(wardBudgetAllocationBack);
+
+        workPlan.wardBudgetAllocation(null);
+        assertThat(workPlan.getWardBudgetAllocation()).isNull();
+    }
+}

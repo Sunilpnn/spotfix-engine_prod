@@ -1,0 +1,44 @@
+{
+  "annotations": {
+    "changelogDate": "20260904093506"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "points",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "reason",
+      "fieldType": "PointReason",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "COMPLAINT_REGISTERED,TASK_COMMITTED,WORK_INVOLVED,WORK_COMPLETED,PROPOSAL_CREATED,AUDIT_VERIFIED,CIVIC_VOTE_CAST"
+    },
+    {
+      "fieldName": "earnedDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "referenceId",
+      "fieldType": "Long"
+    }
+  ],
+  "name": "PointTransaction",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "user",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

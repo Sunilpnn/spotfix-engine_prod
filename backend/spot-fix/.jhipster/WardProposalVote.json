@@ -1,0 +1,48 @@
+{
+  "annotations": {
+    "changelogDate": "20260904093508"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "voteType",
+      "fieldType": "VoteType",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "UPVOTE,DOWNVOTE"
+    },
+    {
+      "fieldName": "voteWeight",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min", "required"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "votedDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "name": "WardProposalVote",
+  "pagination": "infinite-scroll",
+  "relationships": [
+    {
+      "otherEntityName": "wardProposal",
+      "relationshipName": "proposal",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "voter",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

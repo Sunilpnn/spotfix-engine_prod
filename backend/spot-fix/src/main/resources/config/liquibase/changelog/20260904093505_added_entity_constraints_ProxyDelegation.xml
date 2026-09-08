@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity ProxyDelegation.
+    -->
+    <changeSet id="20260904093505-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="ward_id"
+                                 baseTableName="proxy_delegation"
+                                 constraintName="fk_proxy_delegation__ward_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ward"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="delegator_id"
+                                 baseTableName="proxy_delegation"
+                                 constraintName="fk_proxy_delegation__delegator_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="delegatee_id"
+                                 baseTableName="proxy_delegation"
+                                 constraintName="fk_proxy_delegation__delegatee_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+    </changeSet>
+</databaseChangeLog>

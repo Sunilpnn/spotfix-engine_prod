@@ -1,0 +1,31 @@
+id;title;estimated_cost;started_date;expected_completion_date;actual_completion_date;completion_percentage;status;remarks;deleted;deleted_date;department_id
+1;rule;11655.94;2026-09-03T07:31:25;2026-09-03T13:34:19;2026-09-03T18:05:40;9;COMPLETED;../fake-data/blob/hipster.txt;false;2026-09-03T16:01:47;1
+2;brightly;19252.68;2026-09-03T20:18:14;2026-09-03T06:08:17;2026-09-03T11:52:32;46;ON_HOLD;../fake-data/blob/hipster.txt;true;2026-09-04T01:21:24;2
+3;lazily;847.86;2026-09-03T19:51:02;2026-09-03T11:43:39;2026-09-03T04:59:02;22;ASSIGNED;../fake-data/blob/hipster.txt;true;2026-09-03T07:02:06;3
+4;of;21501.83;2026-09-03T17:53:30;2026-09-03T20:53:01;2026-09-03T06:32:22;36;COMPLETED;../fake-data/blob/hipster.txt;false;2026-09-03T20:15:43;4
+5;incidentally;13751.38;2026-09-03T10:51:05;2026-09-03T13:58:33;2026-09-04T03:44:57;90;PLANNED;../fake-data/blob/hipster.txt;false;2026-09-04T00:43:01;5
+6;meh instead whoa;23950.62;2026-09-04T02:48:07;2026-09-03T13:55:38;2026-09-04T02:18:48;43;COMPLETED;../fake-data/blob/hipster.txt;true;2026-09-03T12:27:25;6
+7;blissfully frantically;1166.95;2026-09-03T09:38:24;2026-09-04T03:38:24;2026-09-03T19:30:56;57;COMPLETED;../fake-data/blob/hipster.txt;true;2026-09-03T23:05:56;7
+8;lest;14689.65;2026-09-04T01:44:15;2026-09-03T16:02:17;2026-09-03T22:58:26;36;ON_HOLD;../fake-data/blob/hipster.txt;true;2026-09-03T16:59:14;8
+9;drain;30309.53;2026-09-04T00:18:46;2026-09-03T10:19:32;2026-09-03T13:15:03;91;ON_HOLD;../fake-data/blob/hipster.txt;false;2026-09-03T04:05:22;9
+10;unless ew;7149;2026-09-03T05:46:45;2026-09-03T08:08:23;2026-09-03T16:35:32;38;ON_HOLD;../fake-data/blob/hipster.txt;false;2026-09-03T05:30:26;10
+11;shyly reassuringly;2526.46;2026-09-04T02:47:39;2026-09-03T13:33:43;2026-09-03T08:41:12;52;CANCELLED;../fake-data/blob/hipster.txt;false;2026-09-03T18:27:07;11
+12;eggplant;28735.58;2026-09-03T13:06:39;2026-09-03T11:11:22;2026-09-03T04:58:13;15;PLANNED;../fake-data/blob/hipster.txt;true;2026-09-03T11:41:06;12
+13;gad;1857.66;2026-09-03T08:53:16;2026-09-03T13:39:15;2026-09-03T22:30:07;24;COMPLETED;../fake-data/blob/hipster.txt;false;2026-09-03T09:51:35;13
+14;psst er decide;22280.99;2026-09-03T06:00:04;2026-09-03T16:04:00;2026-09-03T18:54:18;15;ACTIVE;../fake-data/blob/hipster.txt;false;2026-09-03T04:47:18;14
+15;fooey pension clearly;32054.07;2026-09-03T13:18:09;2026-09-03T08:12:41;2026-09-03T15:04:12;65;DELAYED;../fake-data/blob/hipster.txt;true;2026-09-03T09:06:30;15
+16;oxygenate;8873.71;2026-09-04T03:34:06;2026-09-03T04:06:40;2026-09-03T05:26:58;28;COMPLETED;../fake-data/blob/hipster.txt;true;2026-09-03T11:36:46;16
+17;provided;14722.98;2026-09-03T16:38:59;2026-09-03T07:48:40;2026-09-03T05:33:45;28;PLANNED;../fake-data/blob/hipster.txt;false;2026-09-03T21:20:14;17
+18;since anenst yuck;24189.84;2026-09-03T10:49:36;2026-09-03T17:05:26;2026-09-03T21:08:39;92;CANCELLED;../fake-data/blob/hipster.txt;true;2026-09-03T10:25:10;18
+19;yet;15333.29;2026-09-03T04:57:19;2026-09-03T21:22:01;2026-09-03T09:00:29;28;CANCELLED;../fake-data/blob/hipster.txt;false;2026-09-03T09:42:10;19
+20;augment er;22370.36;2026-09-03T13:56:15;2026-09-03T13:00:55;2026-09-03T14:46:53;98;CANCELLED;../fake-data/blob/hipster.txt;false;2026-09-04T00:36:44;20
+21;of aw hamburger;22642.27;2026-09-03T10:21:47;2026-09-03T19:39:28;2026-09-03T23:34:14;21;ON_HOLD;../fake-data/blob/hipster.txt;true;2026-09-03T23:05:45;21
+22;blind;13605.5;2026-09-04T01:55:39;2026-09-03T11:21:29;2026-09-03T12:30:49;46;ACTIVE;../fake-data/blob/hipster.txt;true;2026-09-04T03:08:00;22
+23;whose;21440.76;2026-09-03T08:57:18;2026-09-04T02:50:39;2026-09-04T00:43:38;78;DELAYED;../fake-data/blob/hipster.txt;false;2026-09-03T20:21:32;23
+24;till govern;12481.62;2026-09-03T22:11:29;2026-09-03T10:01:29;2026-09-03T23:42:44;86;ACTIVE;../fake-data/blob/hipster.txt;true;2026-09-03T21:00:29;24
+25;drat;20607.86;2026-09-04T01:02:07;2026-09-03T12:27:24;2026-09-03T18:21:27;81;ACTIVE;../fake-data/blob/hipster.txt;false;2026-09-03T19:57:10;25
+26;creak regarding plus;28180.48;2026-09-03T06:21:07;2026-09-03T07:17:31;2026-09-03T19:15:43;79;ON_HOLD;../fake-data/blob/hipster.txt;true;2026-09-03T04:35:53;26
+27;lest mortar;1920.95;2026-09-03T06:27:41;2026-09-03T15:32:06;2026-09-03T10:49:33;60;ACTIVE;../fake-data/blob/hipster.txt;false;2026-09-03T06:29:52;27
+28;mediocre folklore;23213.55;2026-09-03T13:28:15;2026-09-03T10:59:31;2026-09-04T01:37:10;29;CANCELLED;../fake-data/blob/hipster.txt;false;2026-09-03T05:02:26;28
+29;sting;29418.41;2026-09-04T01:43:08;2026-09-03T05:42:27;2026-09-04T03:20:24;69;ASSIGNED;../fake-data/blob/hipster.txt;false;2026-09-03T08:47:02;29
+30;transparency doting;9150.15;2026-09-03T04:21:59;2026-09-03T13:26:38;2026-09-03T15:13:38;19;DELAYED;../fake-data/blob/hipster.txt;true;2026-09-03T05:34:02;30

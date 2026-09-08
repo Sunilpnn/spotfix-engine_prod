@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity WorkPlan.
+    -->
+    <changeSet id="20260904035024-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="ticket_id"
+                                 baseTableName="work_plan"
+                                 constraintName="fk_work_plan__ticket_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ticket"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="ward_proposal_id"
+                                 baseTableName="work_plan"
+                                 constraintName="fk_work_plan__ward_proposal_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ward_proposal"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="department_id"
+                                 baseTableName="work_plan"
+                                 constraintName="fk_work_plan__department_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="department"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="ward_budget_allocation_id"
+                                 baseTableName="work_plan"
+                                 constraintName="fk_work_plan__ward_budget_allocation_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ward_budget_allocation"
+                                 />
+    </changeSet>
+</databaseChangeLog>

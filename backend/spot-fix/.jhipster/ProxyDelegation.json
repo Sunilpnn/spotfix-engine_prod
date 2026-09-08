@@ -1,0 +1,66 @@
+{
+  "annotations": {
+    "changelogDate": "20260904093505"
+  },
+  "applications": ["*"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "scope",
+      "fieldType": "DelegationScope",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ALL,CATEGORY_SPECIFIC"
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "TicketCategory",
+      "fieldValues": "ROAD_DAMAGE,WATER_SUPPLY,STREET_LIGHT,DRAINAGE,GARBAGE,ELECTRICITY,TREE,HEALTH_AND_SANITATION,PUBLIC_INFRASTRUCTURE,OTHER"
+    },
+    {
+      "fieldName": "delegatedDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "expiryDate",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "active",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "jpaMetamodelFiltering": true,
+  "name": "ProxyDelegation",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "ward",
+      "relationshipName": "ward",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "delegator",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "delegatee",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}
