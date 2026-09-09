@@ -34,7 +34,7 @@ public class Ticket implements Serializable {
     private String title;
 
     @Lob
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", columnDefinition = "TEXT", nullable = false)
     private String description;
 
     @NotNull
