@@ -22,7 +22,7 @@ export default function HomePage() {
     useEffect(() => {
         fetchTickets();
     }, [fetchTickets]);
-
+;
     return (
         <div>
             <HomePageCard onSend={tickets} />

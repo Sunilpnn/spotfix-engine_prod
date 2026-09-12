@@ -28,7 +28,6 @@ public class Comment implements Serializable {
     @Column(name = "title", length = 100)
     private String title;
 
-    @Lob
     @Column(name = "content", nullable = false)
     private String content;
 

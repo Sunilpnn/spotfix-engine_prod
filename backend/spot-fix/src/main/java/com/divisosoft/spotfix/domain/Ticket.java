@@ -33,7 +33,7 @@ public class Ticket implements Serializable {
     @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Lob
+
     @Column(name = "description", columnDefinition = "TEXT", nullable = false)
     private String description;
 
@@ -70,8 +70,7 @@ public class Ticket implements Serializable {
     @Column(name = "resolved_date")
     private Instant resolvedDate;
 
-    @Lob
-    @Column(name = "ai_summary")
+    @Column(name = "ai_summary", columnDefinition = "TEXT")
     private String aiSummary;
 
     @Column(name = "ai_duplicate")

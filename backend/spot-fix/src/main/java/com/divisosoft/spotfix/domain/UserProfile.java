@@ -28,7 +28,6 @@ public class UserProfile implements Serializable {
     @Column(name = "phone", length = 20)
     private String phone;
 
-    @Lob
     @Column(name = "address")
     private String address;
 
@@ -36,7 +35,6 @@ public class UserProfile implements Serializable {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
-    @Lob
     @Column(name = "bio")
     private String bio;
 

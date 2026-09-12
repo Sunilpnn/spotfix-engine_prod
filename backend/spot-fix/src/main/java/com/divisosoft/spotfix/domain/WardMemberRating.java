@@ -40,7 +40,6 @@ public class WardMemberRating implements Serializable {
     @Column(name = "execution_score")
     private Integer executionScore;
 
-    @Lob
     @Column(name = "feedback")
     private String feedback;
 

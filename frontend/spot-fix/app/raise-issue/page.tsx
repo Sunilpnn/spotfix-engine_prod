@@ -105,8 +105,10 @@ export default function IssueRaise() {
             const savedLoc = await locationApi.createLocation({
               locationDTO: {
                 addressText: `GPS Point (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+                landmark:null,
                 latitude: lat,
                 longitude: lng,
+                ward:{id: 1},
               },
             });
 
@@ -148,8 +150,8 @@ export default function IssueRaise() {
           createdDate: new Date(),
           deleted: false,
           reportedBy: { id: 1 },
-          ward: { id: 1500 },
-          assignedDepartment:{id:1500},
+          ward: { id: 1},
+          assignedDepartment:{id:1},
         },
       });
 

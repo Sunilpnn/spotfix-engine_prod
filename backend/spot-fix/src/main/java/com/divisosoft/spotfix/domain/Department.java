@@ -27,8 +27,11 @@ public class Department implements Serializable {
     @Column(name = "name", length = 150, nullable = false, unique = true)
     private String name;
 
-    @Lob
-    @Column(name = "description")
+
+
+    @Size(max = 5000) // or whatever's appropriate; drop @Size if you truly want unlimited
+    @Column(name = "description", columnDefinition = "text")
+
     private String description;
 
     @Size(max = 254)

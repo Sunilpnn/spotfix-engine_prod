@@ -37,7 +37,6 @@ public class MilestoneAudit implements Serializable {
     @Column(name = "audit_date", nullable = false)
     private Instant auditDate;
 
-    @Lob
     @Column(name = "remarks")
     private String remarks;
 

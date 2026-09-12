@@ -41,8 +41,9 @@ public class Ward implements Serializable {
     @Column(name = "total_voters")
     private Integer totalVoters;
 
-    @Lob
-    @Column(name = "description")
+    @Size(max = 5000)
+    @Column(name = "description", columnDefinition = "text")
+
     private String description;
 
     @ManyToOne(optional = false)

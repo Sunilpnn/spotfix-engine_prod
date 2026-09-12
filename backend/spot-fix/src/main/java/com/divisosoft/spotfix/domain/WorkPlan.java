@@ -54,7 +54,6 @@ public class WorkPlan implements Serializable {
     @Column(name = "status", nullable = false)
     private WorkStatus status;
 
-    @Lob
     @Column(name = "remarks")
     private String remarks;
 
