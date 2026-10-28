@@ -8,6 +8,7 @@ import TicketViewCard from "@/app/ticket-view/[id]/TicketViewCard";
 
 
 import PostLikeCard from "@/app/post-like/PostLikeCard";
+import PostCommentsCard from "@/app/post-comments/PostCommentsCard";
 import {
   FiHome,
   FiSearch,
@@ -58,7 +59,9 @@ function FeedCard({ post }: { post: any }) {
 
 <PostLikeCard myTicket={ticketId} />
 
-        <button aria-label="Comment"><FiMessageSquare /></button>
+
+<PostCommentsCard myTicket={ticketId} />
+
         <button aria-label="Share"><FiShare2 /></button>
 
         <Link href={`/ticket-view/${ticketId}`}>View</Link>
