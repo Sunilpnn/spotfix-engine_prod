@@ -36,8 +36,9 @@ public class Attachment implements Serializable {
     private String fileName;
 
     @NotNull
-    @Size(max = 500)
-    @Column(name = "file_path", length = 500, nullable = false)
+
+    @Column(name = "file_path", columnDefinition = "TEXT", nullable = false)
+
     private String filePath;
 
     @Size(max = 50)

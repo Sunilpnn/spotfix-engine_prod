@@ -112,8 +112,6 @@ useEffect(() => {
 
     },[isActive,myTicket]);
 
-
-
 let commentContent;
 
 if (comments.length > 0) {
@@ -209,10 +207,7 @@ await fetchComment();
 
             }
 
-
     }
-
-
 
 return(
 

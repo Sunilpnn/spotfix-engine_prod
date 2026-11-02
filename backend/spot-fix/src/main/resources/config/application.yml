@@ -97,6 +97,10 @@ spring:
       enabled: false
       lifecycle-management: start-only
       file: src/main/docker/services.yml
+      multipart:
+        enabled: true
+        max-file-size: 50MB
+        max-request-size: 50MB
   profiles:
     # The commented value for `active` can be replaced with valid Spring profiles to load.
     # Otherwise, it will be filled in by maven when building the JAR file
@@ -172,6 +176,9 @@ server:
     session:
       cookie:
         http-only: true
+tomcat:
+  max-http-form-post-size: 50MB
+  max-swallow-size: 50MB
 
 springdoc:
   show-actuator: true

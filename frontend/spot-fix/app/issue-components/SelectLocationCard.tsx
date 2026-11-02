@@ -42,6 +42,7 @@ export default function SelectLocationCard({ onSendLocation }: SelectLocationCar
       latitude: Number(place.lat),
       longitude: Number(place.lon),
       landmark: "",
+      ward: { id: 1 }
     };
 
     setMyLocation(locationDTO);
