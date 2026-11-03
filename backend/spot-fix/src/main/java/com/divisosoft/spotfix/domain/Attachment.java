@@ -56,7 +56,7 @@ public class Attachment implements Serializable {
     @NotNull
     @Column(name = "uploaded_date", nullable = false)
     private Instant uploadedDate;
-
+    @Lob
     @Column(name = "file")
     private byte[] file;
 

@@ -1,4 +1,4 @@
-# LXISOFT Architecture Overview
+     # LXISOFT Architecture Overview
 
 ## Principles
 - Modular, scalable, and cloud-native design
