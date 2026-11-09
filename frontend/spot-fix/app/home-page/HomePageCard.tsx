@@ -17,7 +17,10 @@ import {
   FiHome,
   FiSearch,
   FiShare2,
-  FiLogIn
+  FiLogIn,
+  FiX,
+  FiChevronLeft,
+  FiChevronRight
 } from "react-icons/fi";
 
 const oleoScript = Oleo_Script({
@@ -28,6 +31,7 @@ const oleoScript = Oleo_Script({
 // FeedCard receives a single post as a prop and fetches only its attachments
 function FeedCard({ post }: { post: any }) {
   const [attachments, setAttachments] = useState<any[]>([]);
+  const [currentIndex, setCurrentIndex] = useState<number | null>(null); // Track active image index for modal
   const ticketId = post?.id || post?.ticketId || post?.ticket?.id;
 
   const descriptionText =
@@ -76,6 +80,30 @@ function FeedCard({ post }: { post: any }) {
     };
   }, [ticketId, attachmentApi]);
 
+  // Helper to extract image source from an attachment object
+  const getImageSrc = (att: any) => {
+    const base64Data = att.file || att.fileData || att.content;
+    const contentType = att.fileContentType || att.fileDataContentType || att.fileType || "image/jpeg";
+
+    return base64Data
+      ? `data:${contentType};base64,${base64Data}`
+      : att.filePath || att.url;
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (currentIndex !== null) {
+      setCurrentIndex((prev) => (prev! + 1) % attachments.length);
+    }
+  };
+
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (currentIndex !== null) {
+      setCurrentIndex((prev) => (prev! - 1 + attachments.length) % attachments.length);
+    }
+  };
+
   return (
     <article className={style.postCard}>
       <div className={style.cardContent}>
@@ -89,12 +117,7 @@ function FeedCard({ post }: { post: any }) {
         {attachments && attachments.length > 0 && (
           <div className={style.photoContainer}>
             {attachments.map((att, index) => {
-              const base64Data = att.file || att.fileData || att.content;
-              const contentType = att.fileContentType || att.fileDataContentType || att.fileType || "image/jpeg";
-
-              const imageSrc = base64Data
-                ? `data:${contentType};base64,${base64Data}`
-                : att.filePath || att.url;
+              const imageSrc = getImageSrc(att);
 
               return (
                 <img
@@ -102,6 +125,8 @@ function FeedCard({ post }: { post: any }) {
                   src={imageSrc}
                   alt={att.fileName || `Attachment ${index + 1}`}
                   className={style.postImage}
+                  onClick={() => setCurrentIndex(index)} // Open modal at this specific index
+                  style={{ cursor: "pointer" }}
                 />
               );
             })}
@@ -115,6 +140,126 @@ function FeedCard({ post }: { post: any }) {
         <button aria-label="Share"><FiShare2 /></button>
         <Link href={`/ticket-view/${ticketId}`}>View</Link>
       </div>
+
+      {/* Full-screen Carousel Modal Viewer */}
+      {currentIndex !== null && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "rgba(0, 0, 0, 0.9)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+          onClick={() => setCurrentIndex(null)}
+        >
+          {/* Close Button */}
+          <button
+            onClick={() => setCurrentIndex(null)}
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "20px",
+              background: "white",
+              border: "none",
+              borderRadius: "50%",
+              width: "40px",
+              height: "40px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              fontSize: "20px",
+              zIndex: 10000
+            }}
+          >
+            <FiX />
+          </button>
+
+          {/* Left Arrow (Only show if more than 1 attachment) */}
+          {attachments.length > 1 && (
+            <button
+              onClick={handlePrev}
+              style={{
+                position: "absolute",
+                left: "20px",
+                background: "rgba(255, 255, 255, 0.8)",
+                border: "none",
+                borderRadius: "50%",
+                width: "45px",
+                height: "45px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                fontSize: "24px",
+                zIndex: 10000
+              }}
+            >
+              <FiChevronLeft />
+            </button>
+          )}
+
+          {/* Active Image */}
+          <img
+            src={getImageSrc(attachments[currentIndex])}
+            alt="Full size attachment preview"
+            style={{
+              maxWidth: "80%",
+              maxHeight: "85%",
+              objectFit: "contain",
+              borderRadius: "8px"
+            }}
+            onClick={(e) => e.stopPropagation()}
+          />
+
+          {/* Right Arrow (Only show if more than 1 attachment) */}
+          {attachments.length > 1 && (
+            <button
+              onClick={handleNext}
+              style={{
+                position: "absolute",
+                right: "20px",
+                background: "rgba(255, 255, 255, 0.8)",
+                border: "none",
+                borderRadius: "50%",
+                width: "45px",
+                height: "45px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                fontSize: "24px",
+                zIndex: 10000
+              }}
+            >
+              <FiChevronRight />
+            </button>
+          )}
+
+          {/* Image counter indicator (e.g. 1 / 3) */}
+          {attachments.length > 1 && (
+            <div
+              style={{
+                position: "absolute",
+                bottom: "20px",
+                color: "white",
+                background: "rgba(0, 0, 0, 0.6)",
+                padding: "6px 12px",
+                borderRadius: "20px",
+                fontSize: "14px"
+              }}
+            >
+              {currentIndex + 1} / {attachments.length}
+            </div>
+          )}
+        </div>
+      )}
     </article>
   );
 }

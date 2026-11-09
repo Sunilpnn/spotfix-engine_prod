@@ -5,7 +5,7 @@ import SelectLocationCard from "../issue-components/SelectLocationCard";
 import SpeechToTextCard from "../issue-components/SpeechToTextCard";
 import AttachmentsCard from "../issue-components/AttachmentsCard";
 import CameraCard from "../issue-components/CameraCard";
-import { TicketResourceApi, LocationResourceApi ,AttachmentResourceApi} from "@/src/app/shared/api";
+import { TicketResourceApi, LocationResourceApi, AttachmentResourceApi } from "@/src/app/shared/api";
 import type { LocationDTO } from "@/src/app/shared/api/models/LocationDTO";
 import type { AttachmentDTO } from "@/src/app/shared/api/models/AttachmentDTO";
 
@@ -27,7 +27,7 @@ const convertFileToBase64 = (file: File): Promise<string> => {
 export default function IssueRaise() {
   const [speech, setSpeech] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<LocationDTO | undefined>(undefined);
-  const [attachments, setAttachments] = useState<File | null>(null);
+  const [attachments, setAttachments] = useState<File[]>([]); // Changed to File array
   const [showMessage, setShowMessage] = useState(true);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -69,10 +69,8 @@ export default function IssueRaise() {
     }
   };
 
-const eventAttachments = (myAttachments: any) => {
-
-    const fileToSet = Array.isArray(myAttachments) ? myAttachments[0] : myAttachments;
-    setAttachments(fileToSet);
+  const eventAttachments = (myAttachments: File[]) => {
+    setAttachments(myAttachments);
   };
 
   useEffect(() => {
@@ -132,7 +130,6 @@ const eventAttachments = (myAttachments: any) => {
     try {
       const createdTicket = await ticketApi.createTicket({
         ticketDTO: {
-
           title: speech.slice(0, 50) || "Untitled Issue",
           description: speech,
           location: { id: selectedLocation.id },
@@ -150,53 +147,51 @@ const eventAttachments = (myAttachments: any) => {
 
       console.log("Ticket created:", createdTicket);
 
-      // 2. Create Attachment (If selected)
-      if (attachments && createdTicket?.id) {
-        try {
-          const base64Data = await convertFileToBase64(attachments);
+      // Loop through all selected attachments and upload each one
+      if (attachments.length > 0 && createdTicket?.id) {
+        for (const file of attachments) {
+          try {
+            const base64Data = await convertFileToBase64(file);
 
-          const attachmentPayload: AttachmentDTO = {
-            id: null as any,
-            attachmentType: attachments.type.startsWith("image/") ? "IMAGE" : "DOCUMENT",
-            fileName: attachments.name,
-            file: base64Data,
-            filePath: `uploads/${attachments.name}`,
-            fileType: attachments.type,
-            fileSize: attachments.size,
-            checksum: null,
-            uploadedDate: new Date() as any,
-            fileContentType: attachments.type,
-            transcript: null,
-            durationSeconds: null,
-            language: "en",
-            deleted: false,
-            updatedDate: null,
-            deletedDate: null,
-            wardProposal: null,
-            milestoneAudit: null,
-            ticket: {
-              id: createdTicket.id,
-              createdDate: createdTicket.createdDate ? new Date(createdTicket.createdDate) : new Date(),
-            } as any,
-            uploadedBy: createdTicket.reportedBy || ({ id: 1 } as any),
-          };
+            const attachmentPayload: AttachmentDTO = {
+              id: null as any,
+              attachmentType: file.type.startsWith("image/") ? "IMAGE" : "DOCUMENT",
+              fileName: file.name,
+              file: base64Data,
+              filePath: `uploads/${file.name}`,
+              fileType: file.type,
+              fileSize: file.size,
+              checksum: null,
+              uploadedDate: new Date() as any,
+              fileContentType: file.type,
+              transcript: null,
+              durationSeconds: null,
+              language: "en",
+              deleted: false,
+              updatedDate: null,
+              deletedDate: null,
+              wardProposal: null,
+              milestoneAudit: null,
+              ticket: {
+                id: createdTicket.id,
+                createdDate: createdTicket.createdDate ? new Date(createdTicket.createdDate) : new Date(),
+              } as any,
+              uploadedBy: createdTicket.reportedBy || ({ id: 1 } as any),
+            };
 
-          await attachmentsApi.createAttachment({
-            attachmentDTO: attachmentPayload as any,
-          });
+            await attachmentsApi.createAttachment({
+              attachmentDTO: attachmentPayload as any,
+            });
 
-          console.log("Attachment created successfully!");
-        } catch (attError: any) {
-          console.error("Attachment API Error Details:", attError);
-          if (attError.response && typeof attError.response.text === "function") {
-            const errorBody = await attError.response.text();
-            console.error("Backend Response Error Text:", errorBody);
+            console.log(`Attachment ${file.name} created successfully!`);
+          } catch (attError: any) {
+            console.error(`Failed to upload attachment ${file.name}:`, attError);
           }
         }
       }
 
-      alert("Ticket & Attachment successfully created!");
-      setAttachments(null);
+      alert("Ticket & Attachments successfully created!");
+      setAttachments([]);
       setSpeech("");
     } catch (error: any) {
       console.error("Full API Error:", error);
@@ -236,7 +231,9 @@ const eventAttachments = (myAttachments: any) => {
             </div>
 
             <div className="card-item">
-              <CameraCard onSendAttachemnts={eventAttachments} />
+              <CameraCard onSendAttachemnts={(file) => {
+                if (file) setAttachments(prev => [...prev, file].slice(0, 5));
+              }} />
             </div>
 
             <div className="card-item">
