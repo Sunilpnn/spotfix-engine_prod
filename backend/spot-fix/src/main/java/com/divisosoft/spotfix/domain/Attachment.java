@@ -11,6 +11,7 @@ import java.time.Instant;
 /**
  * A Attachment.
  */
+
 @Entity
 @Table(name = "attachment")
 @SuppressWarnings("common-java:DuplicatedBlocks")

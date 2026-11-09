@@ -69,8 +69,10 @@ export default function IssueRaise() {
     }
   };
 
-  const eventAttachments = (myAttachments: any) => {
-    setAttachments(myAttachments);
+const eventAttachments = (myAttachments: any) => {
+
+    const fileToSet = Array.isArray(myAttachments) ? myAttachments[0] : myAttachments;
+    setAttachments(fileToSet);
   };
 
   useEffect(() => {
@@ -130,6 +132,7 @@ export default function IssueRaise() {
     try {
       const createdTicket = await ticketApi.createTicket({
         ticketDTO: {
+
           title: speech.slice(0, 50) || "Untitled Issue",
           description: speech,
           location: { id: selectedLocation.id },

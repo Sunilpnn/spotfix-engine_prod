@@ -1,3 +1,8 @@
+/* Add this to the very top of DashboardLayout.module.css */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&display=swap');
+
+
+
 :global(*) {
     box-sizing: border-box;
     margin: 0;
@@ -147,7 +152,7 @@
 }
 
 .toggleBtn.active {
-    background-color: #10b981; /* Green active state */
+    background-color: #10b981;
     border-color: rgba(255, 255, 255, 0.7);
 }
 
@@ -185,14 +190,15 @@
     color: #ffffff;
 }
 
+/* Changed from row flex to vertical column layout so text is on top and images are below */
 .cardContent {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     gap: 12px;
 }
 
 .postText {
-    flex: 1;
+    width: 100%;
 }
 
 .cardBodyTag {
@@ -222,35 +228,66 @@
     line-height: 1.35;
 }
 
+/* Compact horizontal scrolling gallery for images */
 .photoContainer {
-    width: 60px;
-    height: 60px;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+.photoContainer::-webkit-scrollbar {
+    height: 4px;
+}
+
+.photoContainer::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 4px;
+}
+
+.postImage {
+    width: 85px;
+    height: 85px;
+    object-fit: cover;
+    border-radius: 8px;
     flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .imagePlaceholder {
-    width: 100%;
-    height: 100%;
-    background: rgba(255, 255, 255, 0.3);
-    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
+    width: 100%;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
 }
 
 .postActions {
     display: flex;
-    gap: 14px;
-    margin-top: 10px;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.postActions button {
+.postActions button,
+.postActions a {
     background: none;
     border: none;
     color: rgba(255, 255, 255, 0.9);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    text-decoration: none;
     cursor: pointer;
+}
+
+.postActions a:hover {
+    text-decoration: underline;
 }
 
 /* Floating Action Button */
@@ -309,4 +346,11 @@
     min-height: 40px;
     color: rgba(255, 255, 255, 0.8);
     font-size: 0.75rem;
+}
+
+.postText h3,
+.postText p,
+.cardDesc {
+  font-family: inherit, "Noto Sans Malayalam", "Manjari", "Gayathri", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  word-break: break-word;
 }
