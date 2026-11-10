@@ -8,6 +8,7 @@ import CameraCard from "../issue-components/CameraCard";
 import { TicketResourceApi, LocationResourceApi, AttachmentResourceApi } from "@/src/app/shared/api";
 import type { LocationDTO } from "@/src/app/shared/api/models/LocationDTO";
 import type { AttachmentDTO } from "@/src/app/shared/api/models/AttachmentDTO";
+import { validateTicketContent } from "@/utils/moderation"; // Imported the moderation function
 
 import "./IssueRaise.css";
 
@@ -27,9 +28,11 @@ const convertFileToBase64 = (file: File): Promise<string> => {
 export default function IssueRaise() {
   const [speech, setSpeech] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<LocationDTO | undefined>(undefined);
-  const [attachments, setAttachments] = useState<File[]>([]); // Changed to File array
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [showMessage, setShowMessage] = useState(true);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
+  const [isCheckingAI, setIsCheckingAI] = useState(false); //AI Validation Loading State
+  const [errorMessage, setErrorMessage] = useState(""); // To display an error message
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export default function IssueRaise() {
 
   const eventSpeech = (mySpeech: string) => {
     setSpeech(mySpeech);
+    setErrorMessage(""); //To remove the old error when typing something new
   };
 
   const eventSelectLocation = async (mySelectLocation: LocationDTO) => {
@@ -127,7 +131,26 @@ export default function IssueRaise() {
       return;
     }
 
+    if (!speech.trim()) {
+      alert("Please provide a description or speech input for the issue.");
+      return;
+    }
+
     try {
+      setErrorMessage("");
+      setIsCheckingAI(true);
+
+      //  AI & Spam Moderation Check
+      const validation = await validateTicketContent(speech);
+      if (!validation.isValid) {
+        setErrorMessage(validation.reason || "Invalid or inappropriate content detected.");
+        setIsCheckingAI(false);
+        return;
+      }
+
+      setIsCheckingAI(false);
+
+
       const createdTicket = await ticketApi.createTicket({
         ticketDTO: {
           title: speech.slice(0, 50) || "Untitled Issue",
@@ -195,6 +218,7 @@ export default function IssueRaise() {
       setSpeech("");
     } catch (error: any) {
       console.error("Full API Error:", error);
+      setIsCheckingAI(false);
       alert("Failed to process request. Check network or file size.");
     }
   };
@@ -218,6 +242,13 @@ export default function IssueRaise() {
           {showMessage && (
             <div className="welcome-message">
               🗣️ Hello! Welcome to <strong>Fix My Area</strong>. Please tell me the complaint you would like to register.
+            </div>
+          )}
+
+
+          {errorMessage && (
+            <div style={{ background: "#fee2e2", color: "#991b1b", padding: "10px", margin: "10px", borderRadius: "8px", fontSize: "14px", border: "1px solid #f87171" }}>
+              ⚠️ {errorMessage}
             </div>
           )}
 
@@ -251,12 +282,13 @@ export default function IssueRaise() {
           >
             {isSavingLocation ? "Saving Location..." : "📍 Use Current Location"}
           </button>
+
           <button
             onClick={ticketAndAttachmentsCreation}
-            disabled={!selectedLocation?.id || isSavingLocation}
+            disabled={!selectedLocation?.id || isSavingLocation || isCheckingAI}
             className="btn-submit"
           >
-            🚀 Create Ticket
+            {isCheckingAI ? "AI Checking Content..." : "🚀 Create Ticket"}
           </button>
 
           {selectedLocation?.id && (

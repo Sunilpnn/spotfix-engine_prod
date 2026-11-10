@@ -66,10 +66,12 @@ function FeedCard({ post }: { post: any }) {
           setAttachments(attachmentList);
         }
       } catch (error) {
+
         if (isMounted) {
           setAttachments([]);
           console.error("Error fetching attachments for ticket:", ticketId, error);
         }
+
       }
     };
 
@@ -205,7 +207,9 @@ function FeedCard({ post }: { post: any }) {
             </button>
           )}
 
-          {/* Active Image */}
+          {/* Active Image   viewing */}
+
+
           <img
             src={getImageSrc(attachments[currentIndex])}
             alt="Full size attachment preview"
@@ -217,6 +221,8 @@ function FeedCard({ post }: { post: any }) {
             }}
             onClick={(e) => e.stopPropagation()}
           />
+
+
 
           {/* Right Arrow (Only show if more than 1 attachment) */}
           {attachments.length > 1 && (

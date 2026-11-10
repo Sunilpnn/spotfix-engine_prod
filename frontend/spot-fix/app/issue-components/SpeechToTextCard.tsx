@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
     FiMic,
     FiTrash2,
@@ -18,59 +18,95 @@ export default function SpeechToTextCard({ onSendSpeech }: Props) {
 
     const [text, setText] = useState("");
     const [isRecording, setIsRecording] = useState(false);
+    const [isSupported, setIsSupported] = useState(false);
+
+    useEffect(() => {
+        try {
+            if (typeof window !== "undefined") {
+                const SpeechRec =
+                    (window as any).SpeechRecognition ||
+                    (window as any).webkitSpeechRecognition;
+                if (SpeechRec) {
+                    setIsSupported(true);
+                }
+            }
+        } catch (e) {
+            console.error("Speech support check failed:", e);
+        }
+    }, []);
 
     const startListening = () => {
-        const SpeechRecognition =
-            (window as any).SpeechRecognition ||
-            (window as any).webkitSpeechRecognition;
+        if (typeof window === "undefined") return;
 
-        if (!SpeechRecognition) {
-            alert("Speech Recognition is not supported in this browser.");
-            return;
+        try {
+            const SpeechRecognition =
+                (window as any).SpeechRecognition ||
+                (window as any).webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                alert("Speech recognition is not supported on this browser.");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = "ml-IN";
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event: any) => {
+                try {
+                    let transcript = "";
+                    for (let i = 0; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript + " ";
+                    }
+                    setText(transcript);
+                    if (onSendSpeech) {
+                        onSendSpeech(transcript);
+                    }
+                } catch (err) {
+                    console.error("Error processing speech result:", err);
+                }
+            };
+
+            recognition.onend = () => {
+                setIsRecording(false);
+            };
+
+            recognition.onerror = (event: any) => {
+                console.warn("Speech recognition warning/error:", event?.error);
+                setIsRecording(false);
+            };
+
+            recognition.start();
+            recognitionRef.current = recognition;
+            setIsRecording(true);
+        } catch (error) {
+            console.error("Could not start speech recognition:", error);
+            setIsRecording(false);
+            alert("Microphone could not be started. Please type your description manually.");
         }
-
-        const recognition = new SpeechRecognition();
-
-        recognition.lang = "ml-IN";
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.start();
-
-        setIsRecording(true);
-
-        recognition.onresult = (event: any) => {
-            let transcript = "";
-
-            for (let i = 0; i < event.results.length; i++) {
-                transcript += event.results[i][0].transcript + " ";
-            }
-
-            setText(transcript);
-
-            if (onSendSpeech) {
-                onSendSpeech(transcript);
-            }
-        };
-
-        recognition.onend = () => {
-            setIsRecording(false);
-        };
-
-        recognition.onerror = () => {
-            setIsRecording(false);
-        };
-
-        recognitionRef.current = recognition;
     };
 
     const stopListening = () => {
-        recognitionRef.current?.stop();
-        setIsRecording(false);
+        try {
+            if (recognitionRef.current) {
+                recognitionRef.current.stop();
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setIsRecording(false);
+        }
     };
 
     const clearText = () => {
-        recognitionRef.current?.abort();
+        try {
+            if (recognitionRef.current) {
+                recognitionRef.current.abort();
+            }
+        } catch (e) {
+            console.error(e);
+        }
         setText("");
         setIsRecording(false);
 
@@ -81,27 +117,20 @@ export default function SpeechToTextCard({ onSendSpeech }: Props) {
 
     return (
         <div className="speech-card">
-
-            {/* Header */}
-
             <div className="speech-header">
-
                 <div className="speech-title">
                     <FiMic className="title-icon" />
                     <h2>Describe the Issue</h2>
                 </div>
-
                 <button
+                    type="button"
                     className="clear-btn"
                     onClick={clearText}
                 >
                     <FiTrash2 />
                     Clear
                 </button>
-
             </div>
-
-            {/* Text Area */}
 
             <textarea
                 className="text-input"
@@ -110,7 +139,6 @@ export default function SpeechToTextCard({ onSendSpeech }: Props) {
                 maxLength={1000}
                 onChange={(e) => {
                     setText(e.target.value);
-
                     if (onSendSpeech) {
                         onSendSpeech(e.target.value);
                     }
@@ -121,20 +149,19 @@ export default function SpeechToTextCard({ onSendSpeech }: Props) {
                 {text.length}/1000
             </div>
 
-            {/* Buttons */}
-
             <div className="button-row">
-
                 <button
+                    type="button"
                     className="record-btn"
                     onClick={startListening}
                     disabled={isRecording}
                 >
                     <FiMic />
-                    Start Recording
+                    {isRecording ? "Listening..." : "Start Recording"}
                 </button>
 
                 <button
+                    type="button"
                     className="stop-btn"
                     onClick={stopListening}
                     disabled={!isRecording}
@@ -142,9 +169,7 @@ export default function SpeechToTextCard({ onSendSpeech }: Props) {
                     <FiSquare />
                     Stop Recording
                 </button>
-
             </div>
-
         </div>
     );
 }
