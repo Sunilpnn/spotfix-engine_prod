@@ -1,405 +1,325 @@
-let zeroShotClassifier: any = null;
-let toxicClassifier: any = null;
+// utils/moderation.ts
 
-// Cache model loading promises to prevent duplicate initialization
-let pipelinePromise: Promise<any> | null = null;
-let zeroShotPromise: Promise<any> | null = null;
-let toxicPromise: Promise<any> | null = null;
+// ============================================
+// TYPES
+// ============================================
 
+interface ValidationResult {
+    valid: boolean;
+    isValid: boolean;
+    message: string;
+    reasons: string[];
+    scores?: {
+        civicComplaint?: number;
+        offTopic?: number;
+        gibberish?: number;
+        spam?: number;
+        toxicity?: number;
+    };
+}
 
-// ==========================================
-// 1. LOAD TRANSFORMERS.JS
-// ==========================================
+interface ZeroShotResult {
+    sequence: string;
+    labels: string[];
+    scores: number[];
+}
 
-async function getPipeline() {
+interface ToxicityResult {
+    label: string;
+    score: number;
+}
 
-    // Prevent execution during Next.js server-side rendering
-    if (typeof window === 'undefined') {
-        return null;
+// ============================================
+// CONFIGURATION
+// ============================================
+
+const ZERO_SHOT_MODEL = "Xenova/nli-deberta-v3-small";
+const TOXICITY_MODEL = "Xenova/toxic-bert";
+
+const MIN_DESCRIPTION_LENGTH = 10;
+const MAX_DESCRIPTION_LENGTH = 2000;
+
+// AI confidence thresholds
+const CIVIC_THRESHOLD = 0.40;
+const OFF_TOPIC_THRESHOLD = 0.60;
+const GIBBERISH_THRESHOLD = 0.60;
+const SPAM_THRESHOLD = 0.65;
+const TOXICITY_THRESHOLD = 0.60;
+
+// ============================================
+// AI PIPELINE CACHE
+// ============================================
+
+let zeroShotPipelinePromise: Promise<any> | null = null;
+let toxicityPipelinePromise: Promise<any> | null = null;
+
+// ============================================
+// LOAD ZERO-SHOT MODEL
+// ============================================
+
+async function getZeroShotPipeline() {
+    if (!zeroShotPipelinePromise) {
+        zeroShotPipelinePromise = (async () => {
+            const { pipeline } = await import("@huggingface/transformers");
+            return pipeline("zero-shot-classification", ZERO_SHOT_MODEL);
+        })();
     }
 
     try {
-
-        // Reuse the existing pipeline import
-        if (!pipelinePromise) {
-
-            pipelinePromise = (async () => {
-
-                // Normal dynamic import.
-                // Let Turbopack resolve and bundle the npm package.
-                const mod = await import('@xenova/transformers');
-
-                const pipeline = mod.pipeline;
-                const env = mod.env;
-
-                if (env) {
-                    env.allowLocalModels = false;
-                }
-
-                console.log("Transformers.js loaded successfully");
-
-                return pipeline;
-
-            })().catch(error => {
-
-                // Allow retry if loading fails
-                pipelinePromise = null;
-
-                throw error;
-            });
-        }
-
-        return await pipelinePromise;
-
+        return await zeroShotPipelinePromise;
     } catch (error) {
-
-        console.error(
-            "Failed to load Transformers.js:",
-            error
-        );
-
-        return null;
+        zeroShotPipelinePromise = null;
+        throw error;
     }
 }
 
+// ============================================
+// LOAD TOXICITY MODEL
+// ============================================
 
-// ==========================================
-// 2. LOAD ZERO-SHOT CLASSIFIER
-// ==========================================
-
-async function getZeroShotClassifier(pipeline: any) {
-
-    if (zeroShotClassifier) {
-        return zeroShotClassifier;
+async function getToxicityPipeline() {
+    if (!toxicityPipelinePromise) {
+        toxicityPipelinePromise = (async () => {
+            const { pipeline } = await import("@huggingface/transformers");
+            return pipeline("text-classification", TOXICITY_MODEL);
+        })();
     }
 
-    if (!zeroShotPromise) {
-
-        zeroShotPromise = pipeline(
-            'zero-shot-classification',
-            'Xenova/nli-deberta-v3-small'
-        ).then((model: any) => {
-
-            zeroShotClassifier = model;
-
-            console.log("Zero-shot model loaded successfully");
-
-            return model;
-
-        }).catch((error: any) => {
-
-            zeroShotPromise = null;
-
-            throw error;
-        });
+    try {
+        return await toxicityPipelinePromise;
+    } catch (error) {
+        toxicityPipelinePromise = null;
+        throw error;
     }
-
-    return await zeroShotPromise;
 }
 
+// ============================================
+// PATTERN & REPETITION PRE-CHECKS
+// ============================================
 
-// ==========================================
-// 3. LOAD TOXICITY CLASSIFIER
-// ==========================================
+function detectRepetitiveSpam(text: string): boolean {
+    // Detects repeated sequences like "zzzzzzzzzzzz" or "xxxxxxxxxxxx"
+    const repeatedChars = /(.)\1{5,}/i;
+    // Detects single-word inputs or space-separated tiny gibberish blocks
+    const wordCount = text.trim().split(/\s+/).length;
 
-async function getToxicClassifier(pipeline: any) {
-
-    if (toxicClassifier) {
-        return toxicClassifier;
+    if (repeatedChars.test(text)) {
+        return true;
     }
 
-    if (!toxicPromise) {
-
-        toxicPromise = pipeline(
-            'text-classification',
-            'Xenova/toxic-bert'
-        ).then((model: any) => {
-
-            toxicClassifier = model;
-
-            console.log("Toxicity model loaded successfully");
-
-            return model;
-
-        }).catch((error: any) => {
-
-            toxicPromise = null;
-
-            throw error;
-        });
+    if (wordCount < 2 && text.length < MIN_DESCRIPTION_LENGTH) {
+        return true;
     }
 
-    return await toxicPromise;
+    return false;
 }
 
-
-// ==========================================
-// 4. MAIN TICKET VALIDATION FUNCTION
-// ==========================================
-
-export async function validateTicketContent(
-    text: string
-): Promise<{
-    isValid: boolean;
-    reason?: string;
-}> {
-
-    if (typeof window === 'undefined') {
-        return { isValid: true };
+function validateBasicInput(text: string): string | null {
+    if (!text || typeof text !== "string") {
+        return "Please enter a complaint description.";
     }
 
-    const originalText = text;
-    const trimmed = text.trim().toLowerCase();
+    const trimmedText = text.trim();
 
-
-    // ======================================
-    // CHECK 1: EMPTY CONTENT
-    // ======================================
-
-    if (!trimmed) {
-
-        return {
-            isValid: false,
-            reason: "Complaint description cannot be empty."
-        };
+    if (!trimmedText) {
+        return "Complaint description cannot be empty.";
     }
 
-
-    // ======================================
-    // CHECK 2: REPEATED CHARACTER SPAM
-    // ======================================
-
-    const repeatedCharRegex = /(.)\1{6,}/i;
-
-    if (repeatedCharRegex.test(originalText)) {
-
-        return {
-            isValid: false,
-            reason: "Please provide a valid description. Repeated characters are not allowed."
-        };
+    if (trimmedText.length < MIN_DESCRIPTION_LENGTH) {
+        return `Description must contain at least ${MIN_DESCRIPTION_LENGTH} characters.`;
     }
 
-
-    // ======================================
-    // CHECK 3: MINIMUM LENGTH
-    // ======================================
-
-    if (trimmed.length < 10) {
-
-        return {
-            isValid: false,
-            reason: "Complaint description is too short. Please describe the issue in detail (at least 10 characters)."
-        };
+    if (trimmedText.length > MAX_DESCRIPTION_LENGTH) {
+        return `Description cannot exceed ${MAX_DESCRIPTION_LENGTH} characters.`;
     }
 
+    if (detectRepetitiveSpam(trimmedText)) {
+        return "Description contains invalid character repetition or single-word gibberish.";
+    }
 
-    // ======================================
-    // CHECK 4: BAD WORDS BLACKLIST
-    // ======================================
+    return null;
+}
 
-    const badWordsBlacklist = [
-        "fuck",
-        "f**k",
-        "shit",
-        "sh*t",
-        "stupid",
-        "stupit",
-        "stutid",
-        "idiot",
-        "asshole",
-        "bitch",
-        "bastard",
-        "crap",
-        "sex",
-        "porn",
-        "18+"
+// ============================================
+// ZERO-SHOT AI CLASSIFICATION
+// ============================================
+
+async function classifyComplaint(text: string) {
+    const classifier = await getZeroShotPipeline();
+
+    const labels = [
+        "a genuine civic complaint about a public problem that needs attention from local authorities",
+        "an unrelated casual conversation or personal question",
+        "meaningless random characters, keysmash, or gibberish text",
+        "spam, advertising, promotional content or repeated unwanted messages",
+        "explicit, 18+ adult content, profanity, or sexually explicit text"
     ];
 
-    const containsBadWord = badWordsBlacklist.some(word => {
-
-        const escapedWord = word.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            '\\$&'
-        );
-
-        const regex = new RegExp(
-            `(^|\\W)${escapedWord}(?=$|\\W)`,
-            'i'
-        );
-
-        return regex.test(trimmed);
+    const result: ZeroShotResult = await classifier(text, labels, {
+        multi_label: false
     });
 
-    if (containsBadWord) {
+    const scores: Record<string, number> = {};
+    result.labels.forEach((label, index) => {
+        scores[label] = result.scores[index];
+    });
 
+    // Find the label with the highest AI confidence score
+    let topLabel = labels[0];
+    let maxScore = scores[labels[0]] ?? 0;
+
+    result.labels.forEach((label, index) => {
+        if (result.scores[index] > maxScore) {
+            maxScore = result.scores[index];
+            topLabel = label;
+        }
+    });
+
+    return {
+        civicComplaint: scores[labels[0]] ?? 0,
+        offTopic: scores[labels[1]] ?? 0,
+        gibberish: scores[labels[2]] ?? 0,
+        spam: scores[labels[3]] ?? 0,
+        adultContent: scores[labels[4]] ?? 0,
+        topLabel,
+        maxScore
+    };
+}
+
+// ============================================
+// TOXICITY AI CLASSIFICATION
+// ============================================
+
+async function detectToxicity(text: string): Promise<number> {
+    const classifier = await getToxicityPipeline();
+    const result = await classifier(text);
+
+    const predictions: ToxicityResult[] = Array.isArray(result?.[0]) ? result[0] : result;
+
+    if (!Array.isArray(predictions)) {
+        throw new Error("Unexpected toxicity model response.");
+    }
+
+    const toxicPrediction = predictions.find(
+        (prediction) => prediction.label.toLowerCase() === "toxic"
+    );
+
+    return toxicPrediction?.score ?? 0;
+}
+
+// ============================================
+// MAIN VALIDATION FUNCTION
+// ============================================
+
+export async function validateTicketContent(text: string): Promise<ValidationResult> {
+    const trimmedText = text?.trim() ?? "";
+    const reasons: string[] = [];
+
+    // 1. BASIC INPUT CHECKS & GIBBERISH PRE-FILTER
+    const basicError = validateBasicInput(trimmedText);
+    if (basicError) {
         return {
+            valid: false,
             isValid: false,
-            reason: "Your post contains inappropriate language and cannot be submitted."
+            message: basicError,
+            reasons: [basicError]
         };
     }
 
-
-    // ======================================
-    // CHECK 5: ZERO-SHOT CLASSIFICATION
-    // ======================================
-
     try {
+        // 2. RUN AI MODELS CONCURRENTLY
+        const [classification, toxicityScore] = await Promise.all([
+            classifyComplaint(trimmedText),
+            detectToxicity(trimmedText)
+        ]);
 
-        const pipeline = await getPipeline();
+        console.log("AI Classification Debug:", classification);
+        console.log("AI Toxicity Score Debug:", toxicityScore);
 
-        if (pipeline) {
-
-            const classifier = await getZeroShotClassifier(
-                pipeline
-            );
-
-            const candidateLabels = [
-
-                "civic complaint or infrastructure issue",
-
-                "casual conversation, greeting, movie script, or song"
-
-            ];
-
-            const result = await classifier(
-                originalText,
-                candidateLabels
-            );
-
-            const topLabel = result.labels[0];
-            const topScore = result.scores[0];
-
-            console.log("Zero-shot classification:", result);
-
-            if (
-                topLabel === "casual conversation, greeting, movie script, or song"
-                && topScore >= 0.45
-            ) {
-
-                return {
-                    isValid: false,
-                    reason: "Your submission appears to be off-topic (e.g., casual chat, greetings, or stories). Please enter a valid civic complaint."
-                };
-            }
+        // 3. GIBBERISH / KEYSMASH CHECK
+        if (
+            classification.topLabel === "meaningless random characters, keysmash, or gibberish text" ||
+            classification.gibberish > GIBBERISH_THRESHOLD
+        ) {
+            reasons.push("Description appears to be random characters or gibberish.");
         }
 
-    } catch (error) {
+        // 4. OFF-TOPIC CHECK
+        if (
+            classification.topLabel === "an unrelated casual conversation or personal question" ||
+            classification.offTopic > OFF_TOPIC_THRESHOLD
+        ) {
+            reasons.push("Description is off-topic and not related to public civic issues.");
+        }
 
-        console.error(
-            "AI Zero-shot model error:",
-            error
-        );
+        // 5. SPAM / PROMOTIONAL CHECK
+        if (
+            classification.topLabel === "spam, advertising, promotional content or repeated unwanted messages" ||
+            classification.spam > SPAM_THRESHOLD
+        ) {
+            reasons.push("Description is flagged as promotional spam or repetitive content.");
+        }
 
-        // Fallback validation if AI model fails
+        // 6. ADULT / 18+ CONTENT CHECK
+        if (
+            classification.topLabel === "explicit, 18+ adult content, profanity, or sexually explicit text" ||
+            classification.adultContent > 0.60
+        ) {
+            reasons.push("Description contains inappropriate or explicit 18+ language.");
+        }
 
-        const casualGreetings = [
-            "hello",
-            "good morning",
-            "good evening",
-            "how are you",
-            "weekend",
-            "coffee",
-            "brother"
-        ];
+        // 7. CIVIC COMPLAINT THRESHOLD VERIFICATION
+        if (
+            classification.civicComplaint < CIVIC_THRESHOLD &&
+            classification.topLabel !== "a genuine civic complaint about a public problem that needs attention from local authorities"
+        ) {
+            reasons.push("This description is not recognized as a genuine civic complaint.");
+        }
 
-        const containsGreeting = casualGreetings.some(
-            greeting => trimmed.includes(greeting)
-        );
+        // 8. TOXICITY / OFFENSIVE WORD DETECTION
+        if (toxicityScore > TOXICITY_THRESHOLD) {
+            reasons.push("Your description contains abusive, offensive, or toxic language.");
+        }
 
-        const civicWords = [
-            "road",
-            "pothole",
-            "waste",
-            "water",
-            "light",
-            "garbage",
-            "drain",
-            "pipe",
-            "clean",
-            "street",
-            "sewage",
-            "electricity"
-        ];
-
-        const containsCivicWord = civicWords.some(
-            word => trimmed.includes(word)
-        );
-
-        if (containsGreeting && !containsCivicWord) {
-
+        // 9. FINAL VERDICT
+        if (reasons.length > 0) {
             return {
+                valid: false,
                 isValid: false,
-                reason: "Your submission appears to be off-topic. Please enter a valid civic complaint."
+                message: reasons[0],
+                reasons,
+                scores: {
+                    civicComplaint: classification.civicComplaint,
+                    offTopic: classification.offTopic,
+                    gibberish: classification.gibberish,
+                    spam: classification.spam,
+                    toxicity: toxicityScore
+                }
             };
         }
-    }
 
-
-    // ======================================
-    // CHECK 6: TOXICITY DETECTION
-    // ======================================
-
-    try {
-
-        const pipeline = await getPipeline();
-
-        if (pipeline) {
-
-            const classifier = await getToxicClassifier(
-                pipeline
-            );
-
-            const results = await classifier(
-                originalText,
-                { topk: null }
-            );
-
-            console.log("Toxicity classification:", results);
-
-            const toxicLabels = [
-                'toxicity',
-                'severe_toxicity',
-                'obscene',
-                'threat',
-                'insult',
-                'identity_hate'
-            ];
-
-            // Handle both flat and nested classification results
-            const flattenedResults = Array.isArray(results)
-                ? results.flat()
-                : [results];
-
-            for (const res of flattenedResults) {
-
-                if (
-                    toxicLabels.includes(res.label) &&
-                    res.score > 0.3
-                ) {
-
-                    return {
-                        isValid: false,
-                        reason: "Your post contains inappropriate or offensive content and cannot be submitted."
-                    };
-                }
+        return {
+            valid: true,
+            isValid: true,
+            message: "Your complaint passed AI validation.",
+            reasons: [],
+            scores: {
+                civicComplaint: classification.civicComplaint,
+                offTopic: classification.offTopic,
+                gibberish: classification.gibberish,
+                spam: classification.spam,
+                toxicity: toxicityScore
             }
-        }
+        };
 
     } catch (error) {
+        console.error("Hugging Face moderation error:", error);
 
-        console.error(
-            "AI Toxicity model error:",
-            error
-        );
+        return {
+            valid: false,
+            isValid: false,
+            message: "AI validation is currently unavailable. Please try again.",
+            reasons: ["Unable to complete AI content validation."]
+        };
     }
-
-
-    // ======================================
-    // ALL VALIDATIONS PASSED
-    // ======================================
-
-    return {
-        isValid: true
-    };
-
 }
