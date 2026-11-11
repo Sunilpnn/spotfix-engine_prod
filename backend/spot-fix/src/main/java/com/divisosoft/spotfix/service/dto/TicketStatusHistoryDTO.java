@@ -1,7 +1,7 @@
 package com.divisosoft.spotfix.service.dto;
 
 import com.divisosoft.spotfix.domain.enumeration.TicketStatus;
-import com.divisosoft.spotfix.domain.enumeration.TicketStatus;
+
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
 import java.time.Instant;
