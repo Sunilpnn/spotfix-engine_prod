@@ -39,13 +39,16 @@ let zeroShotPipelinePromise: Promise<any> | null = null;
 // ==========================================
 
 const LABELS = [
-    "a genuine civic complaint about a public problem, including road damage, potholes, garbage, drainage, water leakage, streetlights, electricity problems, or public safety issues, described in Malayalam or English",
 
-    "meaningless random characters, keyboard smashing, gibberish, or nonsensical text",
+    // Genuine civic complaints
+    "a genuine civic complaint reporting a public infrastructure problem, environmental problem, or public safety hazard that requires attention from local government authorities. Examples include potholes, damaged roads, broken tree branches, dangerous trees, falling branches, trees blocking roads, dangerous trees near schools, garbage, drainage problems, water leakage, streetlights, electricity issues, and pedestrian safety concerns. The complaint can be written in Malayalam or English.",
 
-    "abusive, hateful, threatening, sexually explicit, obscene, or inappropriate content"
+    // Gibberish
+    "meaningless random characters, keyboard smashing, repeated characters, gibberish, or completely nonsensical text.",
+
+    // Inappropriate content
+    "abusive, hateful, threatening, sexually explicit, obscene, insulting, or inappropriate content."
 ];
-
 // ==========================================
 // GREETING DETECTION
 // ==========================================
