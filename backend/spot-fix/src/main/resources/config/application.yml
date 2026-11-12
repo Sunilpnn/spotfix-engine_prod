@@ -97,7 +97,7 @@ spring:
       enabled: false
       lifecycle-management: start-only
       file: src/main/docker/services.yml
-      multipart:
+      multipart: # <-- Wrong! Belongs under spring.servlet
         enabled: true
         max-file-size: 50MB
         max-request-size: 50MB
