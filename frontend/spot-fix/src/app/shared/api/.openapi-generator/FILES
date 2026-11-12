@@ -1,4 +1,3 @@
-.openapi-generator-ignore
 apis/AccountResourceApi.ts
 apis/AttachmentResourceApi.ts
 apis/AuthenticateControllerApi.ts
@@ -18,6 +17,7 @@ apis/TicketVoteResourceApi.ts
 apis/UserProfileResourceApi.ts
 apis/UserResourceApi.ts
 apis/WardBudgetAllocationResourceApi.ts
+apis/WardDashboardResourceApi.ts
 apis/WardMemberRatingResourceApi.ts
 apis/WardProposalResourceApi.ts
 apis/WardProposalVoteResourceApi.ts
@@ -69,6 +69,8 @@ docs/UserResourceApi.md
 docs/WardBudgetAllocationDTO.md
 docs/WardBudgetAllocationResourceApi.md
 docs/WardDTO.md
+docs/WardDashboardDTO.md
+docs/WardDashboardResourceApi.md
 docs/WardMemberRatingDTO.md
 docs/WardMemberRatingResourceApi.md
 docs/WardProposalDTO.md
@@ -107,6 +109,7 @@ models/UserDTO.ts
 models/UserProfileDTO.ts
 models/WardBudgetAllocationDTO.ts
 models/WardDTO.ts
+models/WardDashboardDTO.ts
 models/WardMemberRatingDTO.ts
 models/WardProposalDTO.ts
 models/WardProposalVoteDTO.ts

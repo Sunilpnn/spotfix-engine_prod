@@ -19004,6 +19004,60 @@
         }
       }
     },
+    "/api/ward-dashboard": {
+      "get": {
+        "tags": [
+          "ward-dashboard-resource"
+        ],
+        "operationId": "getAllWardDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WardDashboardDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ward-dashboard/ward/{wardId}": {
+      "get": {
+        "tags": [
+          "ward-dashboard-resource"
+        ],
+        "operationId": "getWardDashboardByWardId",
+        "parameters": [
+          {
+            "name": "wardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WardDashboardDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -28245,6 +28299,62 @@
           },
           "newPassword": {
             "type": "string"
+          }
+        }
+      },
+      "WardDashboardDTO": {
+        "type": "object",
+        "properties": {
+          "wardId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "wardNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wardName": {
+            "type": "string"
+          },
+          "totalTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "underReviewTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approvedTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assignedTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inProgressTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolvedTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejectedTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "closedTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolutionRate": {
+            "type": "number",
+            "format": "double"
           }
         }
       }

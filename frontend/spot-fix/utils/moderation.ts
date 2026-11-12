@@ -131,6 +131,7 @@ function detectGibberish(text: string): boolean {
         "123456789"
     ];
 
+
     if (repeatedChars.test(text)) {
         return true;
     }

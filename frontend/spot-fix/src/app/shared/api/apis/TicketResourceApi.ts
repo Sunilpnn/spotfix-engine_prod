@@ -354,10 +354,8 @@ export interface GetTicketRequest {
 }
 
 export interface PartialUpdateTicketRequest {
-
     id: number;
     ticketDTO: TicketDTO;
-
 }
 
 export interface UpdateTicketRequest {

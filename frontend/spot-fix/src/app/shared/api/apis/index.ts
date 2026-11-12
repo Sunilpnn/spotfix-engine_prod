@@ -19,6 +19,7 @@ export * from './TicketVoteResourceApi';
 export * from './UserProfileResourceApi';
 export * from './UserResourceApi';
 export * from './WardBudgetAllocationResourceApi';
+export * from './WardDashboardResourceApi';
 export * from './WardMemberRatingResourceApi';
 export * from './WardProposalResourceApi';
 export * from './WardProposalVoteResourceApi';

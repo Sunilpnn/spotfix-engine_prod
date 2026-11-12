@@ -24,6 +24,7 @@ export * from './UserDTO';
 export * from './UserProfileDTO';
 export * from './WardBudgetAllocationDTO';
 export * from './WardDTO';
+export * from './WardDashboardDTO';
 export * from './WardMemberRatingDTO';
 export * from './WardProposalDTO';
 export * from './WardProposalVoteDTO';
