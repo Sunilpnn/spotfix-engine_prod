@@ -1,25 +1,28 @@
-// main.dart
-
 import 'package:flutter/material.dart';
+import 'screens/welcome/welcome_page.dart';
 
-import 'package:spot_fix/screens/home/dashboard_layout.dart';
 void main() {
-  runApp(const MyApp());
+  runApp(const SpotFixApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SpotFixApp extends StatelessWidget {
+  const SpotFixApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Spot Fix',
+      title: 'SpotFix',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563EB),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: Colors.white,
+        fontFamily: 'Roboto',
       ),
-      // Set DashboardLayout as the landing page
-      home: const DashboardLayout(),
+      home: const WelcomePage(),
     );
   }
 }
