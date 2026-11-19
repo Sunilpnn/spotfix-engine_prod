@@ -1,8 +1,6 @@
-// main.dart
-
 import 'package:flutter/material.dart';
 
-import 'package:spot_fix/screens/home/dashboard_layout.dart';
+import 'screens/home/ticket_dashboard_page.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -13,13 +11,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Spot Fix',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(),
+      home: const TicketDashboardPage(
+        baseUrl: 'http://10.0.2.2:8081',
       ),
-      // Set DashboardLayout as the landing page
-      home: const DashboardLayout(),
     );
   }
 }
