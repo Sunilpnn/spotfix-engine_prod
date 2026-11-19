@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
+import 'screens/welcome/welcome_page.dart';
 
-import 'screens/home/ticket_dashboard_page.dart';
 void main() {
-  runApp(const MyApp());
+  runApp(const SpotFixApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SpotFixApp extends StatelessWidget {
+  const SpotFixApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'SpotFix',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
-      home: const TicketDashboardPage(
-        baseUrl: 'http://10.0.2.2:8081',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563EB),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: Colors.white,
+        fontFamily: 'Roboto',
       ),
+      home: const WelcomePage(),
     );
   }
 }
