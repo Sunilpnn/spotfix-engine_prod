@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/home/ticket_dashboard_page.dart';
 import 'screens/welcome/welcome_page.dart';
 
 void main() {
@@ -13,16 +14,19 @@ class SpotFixApp extends StatelessWidget {
     return MaterialApp(
       title: 'SpotFix',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: Colors.white,
-        fontFamily: 'Roboto',
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF101418),
       ),
       home: const WelcomePage(),
+      routes: {
+        '/dashboard': (context) => TicketDashboardPage(
+              pageSize: 10,
+              initialToggleValue: true,
+              onToggleChanged: (isOn) {
+                debugPrint('Top toggle state: $isOn');
+              },
+            ),
+      },
     );
   }
 }
