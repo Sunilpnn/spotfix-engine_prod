@@ -1,145 +1,160 @@
 import 'package:flutter/material.dart';
+import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
+  // Navigate to the actual Ticket Dashboard
+  
+  void _openDashboard(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const TicketDashboardPage(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25),
-
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-
-              // 1. SpotFix Logo
-              const Icon(
-                Icons.location_city_rounded,
-                size: 65,
-                color: Color(0xFF2563EB),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 25,
+                vertical: 20,
               ),
-
-              const SizedBox(height: 15),
-
-              // 2. Application Name
-              const Text(
-                'SpotFix',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 40,
                 ),
-              ),
-
-              const SizedBox(height: 40),
-
-              // 3. Illustration Container
-              Container(
-                width: double.infinity,
-                height: 220,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(25),
-                ),
-
-                child: const Center(
-                  child: Icon(
-                    Icons.location_on_rounded,
-                    size: 110,
-                    color: Color(0xFF2563EB),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              // 4. Welcome Heading
-              const Text(
-                'Your Ward.\nYour Voice.\nYour Solution.',
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  height: 1.3,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // 5. Description
-              const Text(
-                'Report local problems, track complaints, '
-                'and work together to build better communities.',
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.6,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              // 6. Get Started Button
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-
-                child: ElevatedButton(
-                  onPressed: () {
-                    // We will implement registration navigation later.
-                  },
-
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-
-                  child: const Text(
-                    'Get Started',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // 7. Login Button
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-
-                child: OutlinedButton(
-                  onPressed: () {
-                    // We will implement login navigation later.
-                  },
-
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    side: const BorderSide(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // APP ICON
+                    const Icon(
+                      Icons.location_city_rounded,
+                      size: 65,
                       color: Color(0xFF2563EB),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
 
-                  child: const Text(
-                    'Already have an account? Login',
-                  ),
+                    const SizedBox(height: 15),
+
+                    // APP NAME
+                    const Text(
+                      'SpotFix',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+
+                    const SizedBox(height: 32),
+
+                    // WELCOME IMAGE CONTAINER
+                    Container(
+                      width: double.infinity,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.location_on_rounded,
+                          size: 100,
+                          color: Color(0xFF2563EB),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // MAIN HEADING
+                    const Text(
+                      'Your Ward.\nYour Voice.\nYour Solution.',
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        height: 1.3,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // DESCRIPTION
+                    const Text(
+                      'Report local problems, track complaints, '
+                      'and work together to build better communities.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.6,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // GET STARTED BUTTON
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          _openDashboard(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Get Started',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    // LOGIN BUTTON
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          // TODO: Navigate to Login Page
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF2563EB),
+                          side: const BorderSide(
+                            color: Color(0xFF2563EB),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Already have an account? Login',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

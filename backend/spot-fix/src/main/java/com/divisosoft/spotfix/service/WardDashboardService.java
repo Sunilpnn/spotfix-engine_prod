@@ -108,7 +108,8 @@ public class WardDashboardService {
 
         List<Ticket> wardTickets = ticketsByWard.getOrDefault(
             ward.getId(),
-            Collections.emptyList()
+            //Collections.emptyList()
+            List.of()
         );
 
         return buildDashboardDTO(ward, wardTickets);

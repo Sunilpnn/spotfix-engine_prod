@@ -1,95 +1,117 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-
-// Package OpenAPI imports via local package dependency
 import 'package:openapi/openapi.dart';
 
-/// Instagram-style Spot Fix ticket feed using OpenAPI generated APIs
-/// (`TicketResourceApi` and `AttachmentResourceApi`).
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
     super.key,
-    required this.baseUrl,
+    this.baseUrl,
     this.token,
     this.pageSize = 10,
     this.initialToggleValue = true,
     this.onToggleChanged,
   });
 
-  final String baseUrl;
+  final String? baseUrl;
   final String? token;
   final int pageSize;
   final bool initialToggleValue;
   final ValueChanged<bool>? onToggleChanged;
 
   @override
-  State<TicketDashboardPage> createState() => _TicketDashboardPageState();
+  State<TicketDashboardPage> createState() =>
+      _TicketDashboardPageState();
 }
 
 class _TicketDashboardPageState extends State<TicketDashboardPage> {
   late final Openapi _openapi;
   late final TicketResourceApi _ticketApi;
   late final AttachmentResourceApi _attachmentApi;
+
   final ScrollController _scrollController = ScrollController();
 
   final List<Map<String, dynamic>> _tickets = [];
+
   int _page = 0;
+
   bool _isLoading = false;
   bool _hasMore = true;
+
   String? _error;
+
   late bool _isTopToggleOn;
 
   @override
   void initState() {
     super.initState();
+
     _isTopToggleOn = widget.initialToggleValue;
 
-    _openapi = Openapi(
-      dio: Dio(
-        BaseOptions(
-          baseUrl: widget.baseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 20),
-          headers: {
-            'Accept': 'application/json',
-            if (widget.token != null && widget.token!.isNotEmpty)
-              'Authorization': 'Bearer ${widget.token}',
-          },
-        ),
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+        headers: {
+          'Accept': 'application/json',
+          if (widget.token != null && widget.token!.isNotEmpty)
+            'Authorization': 'Bearer ${widget.token}',
+        },
       ),
     );
 
-    // Initialize generated OpenAPI API instances from the client package
+    if (widget.baseUrl != null && widget.baseUrl!.isNotEmpty) {
+      dio.options.baseUrl = widget.baseUrl!;
+    }
+
+    _openapi = Openapi(dio: dio);
+
     _ticketApi = _openapi.getTicketResourceApi();
     _attachmentApi = _openapi.getAttachmentResourceApi();
 
     _scrollController.addListener(_onScroll);
+
     _loadTickets();
   }
 
+  // --------------------------------------------------
+  // PAGINATION
+  // --------------------------------------------------
+
   void _onScroll() {
-    if (!_scrollController.hasClients || _isLoading || !_hasMore) return;
+    if (!_scrollController.hasClients || _isLoading || !_hasMore) {
+      return;
+    }
 
     final position = _scrollController.position;
+
     if (position.pixels >= position.maxScrollExtent - 350) {
       _loadTickets();
     }
   }
 
-  Future<void> _loadTickets({bool refresh = false}) async {
+  // --------------------------------------------------
+  // LOAD TICKETS
+  // --------------------------------------------------
+
+  Future<void> _loadTickets({
+    bool refresh = false,
+  }) async {
     if (_isLoading) return;
 
     if (refresh) {
-      setState(() {
-        _page = 0;
-        _hasMore = true;
-        _error = null;
-        _tickets.clear();
-      });
+      _page = 0;
+      _hasMore = true;
+      _error = null;
+      _tickets.clear();
     }
 
-    if (!_hasMore) return;
+    if (!_hasMore) {
+      if (mounted && refresh) {
+        setState(() {});
+      }
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -97,29 +119,35 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     });
 
     try {
-      // Fetch paginated tickets using OpenAPI TicketResourceApi
       final response = await _ticketApi.getAllTickets(
         page: _page,
         size: widget.pageSize,
-        sort: BuiltList<String>.of(['createdDate,desc']),
+        sort: BuiltList<String>.of([
+          'createdDate,desc',
+        ]),
       );
 
       final BuiltList<TicketDTO>? ticketList = response.data;
+
       final rows = ticketList?.toList() ?? <TicketDTO>[];
+
       final List<Map<String, dynamic>> loadedTickets = [];
 
       for (final ticket in rows) {
         final ticketId = ticket.id;
+
         final List<Map<String, dynamic>> fetchedAttachments = [];
 
+        // LOAD ATTACHMENTS
         if (ticketId != null) {
           try {
-            // Confirm the exact list method name in attachment_resource_api.dart
-            // (e.g., getAllAttachments) and parameter name (ticketIdPeriodEquals).
-            final attResponse = await _attachmentApi.getAllAttachments(
+            final attResponse =
+                await _attachmentApi.getAllAttachments(
               ticketIdPeriodEquals: ticketId,
             );
-            final BuiltList<AttachmentDTO>? attList = attResponse.data;
+
+            final attList = attResponse.data;
+
             if (attList != null) {
               for (final att in attList) {
                 fetchedAttachments.add({
@@ -131,7 +159,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               }
             }
           } catch (e) {
-            debugPrint('Failed to load attachments for ticket $ticketId: $e');
+            debugPrint(
+              'Attachment loading failed for ticket $ticketId: $e',
+            );
           }
         }
 
@@ -157,14 +187,22 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
       });
     } on DioException catch (e) {
       if (!mounted) return;
+
+      debugPrint('Ticket API error: $e');
+
       setState(() {
         _isLoading = false;
+
         _error = e.response != null
             ? 'Server error: ${e.response?.statusCode}'
-            : 'Could not connect to the server. Check the base URL and network.';
+            : 'Could not connect to the server. '
+                'Check your server URL and network.';
       });
     } catch (e) {
       if (!mounted) return;
+
+      debugPrint('Ticket loading error: $e');
+
       setState(() {
         _isLoading = false;
         _error = 'Could not load tickets: $e';
@@ -172,8 +210,13 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     }
   }
 
+  // --------------------------------------------------
+  // REPORTER
+  // --------------------------------------------------
+
   dynamic _extractReporterRef(TicketDTO ticket) {
     final dynamic dynTicket = ticket;
+
     try {
       return dynTicket.reportedById ??
           dynTicket.reportedBy ??
@@ -183,6 +226,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     }
   }
 
+  // --------------------------------------------------
+  // COMMON VALUE HELPER
+  // --------------------------------------------------
+
   String _value(
     Map<String, dynamic> map,
     List<String> keys, {
@@ -190,81 +237,137 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
   }) {
     for (final key in keys) {
       final value = map[key];
+
       if (value != null && value.toString().trim().isNotEmpty) {
         return value.toString();
       }
     }
+
     return fallback;
   }
 
-  String _ticketNumber(Map<String, dynamic> ticket) => _value(
-        ticket,
-        ['ticketNumber', 'id'],
-        fallback: 'New ticket',
-      );
+  String _ticketNumber(Map<String, dynamic> ticket) {
+    return _value(
+      ticket,
+      ['ticketNumber', 'id'],
+      fallback: 'New ticket',
+    );
+  }
 
-  String _description(Map<String, dynamic> ticket) => _value(
-        ticket,
-        ['description', 'title'],
-        fallback: 'No description provided.',
-      );
+  String _description(Map<String, dynamic> ticket) {
+    return _value(
+      ticket,
+      ['description', 'title'],
+      fallback: 'No description provided.',
+    );
+  }
 
-  String _status(Map<String, dynamic> ticket) => _value(
-        ticket,
-        ['status'],
-        fallback: 'SUBMITTED',
-      );
+  String _status(Map<String, dynamic> ticket) {
+    return _value(
+      ticket,
+      ['status'],
+      fallback: 'SUBMITTED',
+    );
+  }
 
-  String _reporter(Map<String, dynamic> ticket) => _value(
-        ticket,
-        ['createdBy'],
-        fallback: 'Spot Fix user',
-      );
+  String _reporter(Map<String, dynamic> ticket) {
+    return _value(
+      ticket,
+      ['createdBy'],
+      fallback: 'Spot Fix user',
+    );
+  }
+
+  // --------------------------------------------------
+  // IMAGE URL
+  // --------------------------------------------------
 
   String? _imageUrl(Map<String, dynamic> ticket) {
     final attachments = ticket['attachments'];
-    if (attachments is List && attachments.isNotEmpty) {
-      final first = attachments.first;
-      if (first is Map) {
-        final path = _value(
-          Map<String, dynamic>.from(first),
-          ['filePath', 'fileName'],
-        );
-        if (path.startsWith('http')) return path;
-        if (path.startsWith('/')) return '${widget.baseUrl}$path';
-        if (path.isNotEmpty) {
-          return '${widget.baseUrl}/api/attachments/file/$path';
-        }
-      }
+
+    if (attachments is! List || attachments.isEmpty) {
+      return null;
     }
-    return null;
+
+    final first = attachments.first;
+
+    if (first is! Map) return null;
+
+    final attachment = Map<String, dynamic>.from(first);
+
+    final path = _value(
+      attachment,
+      ['filePath', 'fileName'],
+    );
+
+    if (path.isEmpty) return null;
+
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+
+    final prefix = widget.baseUrl != null && widget.baseUrl!.isNotEmpty
+        ? widget.baseUrl!
+        : _openapi.dio.options.baseUrl;
+
+    if (path.startsWith('/')) {
+      return '$prefix$path';
+    }
+
+    return '$prefix/api/attachments/file/$path';
   }
+
+  // --------------------------------------------------
+  // STATUS COLORS
+  // --------------------------------------------------
 
   Color _statusColor(String status) {
     final value = status.toUpperCase();
+
     if (value.contains('COMPLETE') || value.contains('RESOLVED')) {
       return const Color(0xFF48C78E);
     }
+
     if (value.contains('PROGRESS') || value.contains('ASSIGNED')) {
       return const Color(0xFFFFB74D);
     }
-    if (value.contains('REJECT')) return const Color(0xFFFF6B6B);
+
+    if (value.contains('REJECT')) {
+      return const Color(0xFFFF6B6B);
+    }
+
     return const Color(0xFF82B7FF);
   }
+
+  // --------------------------------------------------
+  // TOP TOGGLE
+  // --------------------------------------------------
 
   void _handleTopToggle() {
     setState(() {
       _isTopToggleOn = !_isTopToggleOn;
     });
+
     widget.onToggleChanged?.call(_isTopToggleOn);
   }
+
+  // --------------------------------------------------
+  // DISPOSE
+  // --------------------------------------------------
 
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+
+    _openapi.dio.close();
+
     super.dispose();
   }
+
+  // --------------------------------------------------
+  // MAIN BUILD
+  // --------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +418,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
             label: 'Search',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.add_circle_outline_rounded, size: 30),
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              size: 30,
+            ),
             label: 'Raise',
           ),
           BottomNavigationBarItem(
@@ -331,9 +437,15 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     );
   }
 
+  // --------------------------------------------------
+  // FEED
+  // --------------------------------------------------
+
   Widget _buildFeed() {
     if (_tickets.isEmpty && _isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
     if (_tickets.isEmpty && _error != null) {
@@ -366,21 +478,28 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  Text(_error!, style: const TextStyle(color: Colors.white70)),
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
                   TextButton(
-                    onPressed: _loadTickets,
+                    onPressed: () => _loadTickets(),
                     child: const Text('Retry'),
                   ),
                 ],
               ),
             );
           }
+
           if (_isLoading) {
             return const Padding(
               padding: EdgeInsets.all(22),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: CircularProgressIndicator(),
+              ),
             );
           }
+
           if (!_hasMore) {
             return const Padding(
               padding: EdgeInsets.all(22),
@@ -392,6 +511,7 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               ),
             );
           }
+
           return const SizedBox(height: 24);
         }
 
@@ -399,6 +519,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
       },
     );
   }
+
+  // --------------------------------------------------
+  // TICKET CARD
+  // --------------------------------------------------
 
   Widget _ticketCard(Map<String, dynamic> ticket) {
     final status = _status(ticket);
@@ -411,7 +535,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
       decoration: BoxDecoration(
         color: const Color(0xFF252D34),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.07),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -423,7 +549,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 const CircleAvatar(
                   radius: 20,
                   backgroundColor: Color(0xFF46535E),
-                  child: Icon(Icons.person, color: Colors.white70),
+                  child: Icon(
+                    Icons.person,
+                    color: Colors.white70,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -452,7 +581,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 ),
                 IconButton(
                   onPressed: () {},
-                  icon: const Icon(Icons.more_horiz, color: Colors.white70),
+                  icon: const Icon(
+                    Icons.more_horiz,
+                    color: Colors.white70,
+                  ),
                 ),
               ],
             ),
@@ -465,9 +597,12 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                   child: Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                    errorBuilder: (_, _, _) => _imagePlaceholder(),
                     loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
+                      if (progress == null) {
+                        return child;
+                      }
+
                       return _imagePlaceholder(
                         child: const CircularProgressIndicator(),
                       );
@@ -494,7 +629,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 IconButton(
                   tooltip: 'Like',
                   onPressed: () {},
-                  icon: const Icon(Icons.favorite_border, color: Colors.white70),
+                  icon: const Icon(
+                    Icons.favorite_border,
+                    color: Colors.white70,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Comment',
@@ -520,6 +658,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     );
   }
 
+  // --------------------------------------------------
+  // IMAGE PLACEHOLDER
+  // --------------------------------------------------
+
   Widget _imagePlaceholder({Widget? child}) {
     return Container(
       height: 190,
@@ -532,22 +674,39 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
           const Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.image_outlined, color: Colors.white38, size: 38),
+              Icon(
+                Icons.image_outlined,
+                color: Colors.white38,
+                size: 38,
+              ),
               SizedBox(height: 6),
-              Text('No ticket image', style: TextStyle(color: Colors.white38)),
+              Text(
+                'No ticket image',
+                style: TextStyle(color: Colors.white38),
+              ),
             ],
           ),
     );
   }
 
+  // --------------------------------------------------
+  // STATUS CHIP
+  // --------------------------------------------------
+
   Widget _statusChip(String status) {
     final color = _statusColor(status);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 11,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.13),
+        color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: color.withOpacity(0.45)),
+        border: Border.all(
+          color: color.withValues(alpha: 0.45),
+        ),
       ),
       child: Text(
         status.replaceAll('_', ' '),
@@ -560,6 +719,10 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     );
   }
 
+  // --------------------------------------------------
+  // EMPTY / ERROR STATE
+  // --------------------------------------------------
+
   Widget _messageState({
     required IconData icon,
     required String message,
@@ -570,7 +733,11 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         const SizedBox(height: 130),
-        Icon(icon, color: Colors.white38, size: 54),
+        Icon(
+          icon,
+          color: Colors.white38,
+          size: 54,
+        ),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -582,12 +749,19 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
         ),
         const SizedBox(height: 16),
         Center(
-          child: TextButton(onPressed: onPressed, child: Text(buttonText)),
+          child: TextButton(
+            onPressed: onPressed,
+            child: Text(buttonText),
+          ),
         ),
       ],
     );
   }
 }
+
+// ==================================================
+// TOP TOGGLE
+// ==================================================
 
 class _SpotFixTopToggle extends StatelessWidget {
   const _SpotFixTopToggle({
@@ -610,24 +784,32 @@ class _SpotFixTopToggle extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: value ? const Color(0xFF343E47) : const Color(0xFF252D34),
+          color: value
+              ? const Color(0xFF343E47)
+              : const Color(0xFF252D34),
           border: Border.all(
-            color: Colors.white.withOpacity(value ? 0.28 : 0.14),
+            color: Colors.white.withValues(
+              alpha: value ? 0.28 : 0.14,
+            ),
             width: 1,
           ),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeInOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          alignment: value
+              ? Alignment.centerRight
+              : Alignment.centerLeft,
           child: Container(
             width: 22,
             height: 22,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: value ? const Color(0xFF566370) : const Color(0xFF3B454F),
+              color: value
+                  ? const Color(0xFF566370)
+                  : const Color(0xFF3B454F),
               border: Border.all(
-                color: Colors.white.withOpacity(0.3),
+                color: Colors.white.withValues(alpha: 0.3),
                 width: 1,
               ),
             ),

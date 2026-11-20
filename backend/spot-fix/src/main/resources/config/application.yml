@@ -23,6 +23,9 @@ spring:
 springdoc:
   api-docs:
     enabled: false
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
 ---
 management:
   endpoints:

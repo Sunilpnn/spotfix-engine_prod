@@ -16,7 +16,7 @@ dependencies:
   built_collection: ^5.1.1
   one_of_serializer: ^1.0.1
   openapi:
-    path: ./lib/generated_api
+    path: generated_api
 
 dev_dependencies:
   flutter_test:
