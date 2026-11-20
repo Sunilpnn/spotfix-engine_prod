@@ -37,10 +37,31 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
 
   bool _isLoading = false;
   bool _hasMore = true;
+  bool _isTopToggleOn = true;
 
   String? _error;
 
-  late bool _isTopToggleOn;
+  String get _baseUrl {
+    final configuredUrl = widget.baseUrl?.trim();
+
+    if (configuredUrl != null && configuredUrl.isNotEmpty) {
+      return configuredUrl;
+    }
+
+    return 'http://localhost:8081';
+  }
+
+  Map<String, String> get _imageHeaders {
+    final token = widget.token?.trim();
+
+    if (token == null || token.isEmpty) {
+      return {};
+    }
+
+    return {
+      'Authorization': 'Bearer $token',
+    };
+  }
 
   @override
   void initState() {
@@ -48,21 +69,31 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
 
     _isTopToggleOn = widget.initialToggleValue;
 
+    final token = widget.token?.trim();
+
     final dio = Dio(
       BaseOptions(
+        baseUrl: _baseUrl,
         connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 30),
         headers: {
           'Accept': 'application/json',
-          if (widget.token != null && widget.token!.isNotEmpty)
-            'Authorization': 'Bearer ${widget.token}',
+          'Content-Type': 'application/json',
+          if (token != null && token.isNotEmpty)
+            'Authorization': 'Bearer $token',
         },
       ),
     );
 
-    if (widget.baseUrl != null && widget.baseUrl!.isNotEmpty) {
-      dio.options.baseUrl = widget.baseUrl!;
-    }
+    dio.interceptors.add(
+      LogInterceptor(
+        request: true,
+        requestHeader: true,
+        responseHeader: false,
+        responseBody: true,
+        error: true,
+      ),
+    );
 
     _openapi = Openapi(dio: dio);
 
@@ -79,7 +110,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
   // --------------------------------------------------
 
   void _onScroll() {
-    if (!_scrollController.hasClients || _isLoading || !_hasMore) {
+    if (!_scrollController.hasClients ||
+        _isLoading ||
+        !_hasMore) {
       return;
     }
 
@@ -107,7 +140,7 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     }
 
     if (!_hasMore) {
-      if (mounted && refresh) {
+      if (mounted) {
         setState(() {});
       }
       return;
@@ -119,6 +152,8 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     });
 
     try {
+      debugPrint('Loading tickets from: $_baseUrl');
+
       final response = await _ticketApi.getAllTickets(
         page: _page,
         size: widget.pageSize,
@@ -160,18 +195,19 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
             }
           } catch (e) {
             debugPrint(
-              'Attachment loading failed for ticket $ticketId: $e',
+              'Attachment loading failed for ticket '
+              '$ticketId: $e',
             );
           }
         }
 
-        final dynamic reporterRef = _extractReporterRef(ticket);
+        final reporterRef = _extractReporterRef(ticket);
 
         loadedTickets.add({
           'id': ticket.id,
           'ticketNumber': ticket.id?.toString(),
-          'description': ticket.title,
-          'status': ticket.status?.name,
+          'description': ticket.title ?? 'No description provided.',
+          'status': ticket.status?.name ?? 'SUBMITTED',
           'createdBy': reporterRef?.toString(),
           'attachments': fetchedAttachments,
         });
@@ -185,18 +221,52 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
         _hasMore = rows.length == widget.pageSize;
         _isLoading = false;
       });
+
+      debugPrint('Tickets loaded: ${loadedTickets.length}');
     } on DioException catch (e) {
       if (!mounted) return;
 
-      debugPrint('Ticket API error: $e');
+      debugPrint('Ticket API error: ${e.message}');
+      debugPrint('Request URL: ${e.requestOptions.uri}');
+      debugPrint('Response: ${e.response?.data}');
+
+      String message;
+
+      switch (e.response?.statusCode) {
+        case 401:
+          message =
+              '401 Unauthorized: Please log in and provide a valid JWT token.';
+          break;
+
+        case 403:
+          message =
+              '403 Forbidden: You do not have permission to view these tickets.';
+          break;
+
+        case 404:
+          message =
+              '404 Not Found: Please check the ticket API endpoint.';
+          break;
+
+        case 500:
+          message =
+              '500 Server Error: Something went wrong in the backend.';
+          break;
+
+        default:
+          if (e.response != null) {
+            message =
+                'Server error: ${e.response?.statusCode}';
+          } else {
+            message =
+                'Could not connect to the server. '
+                'Check your server URL and network.';
+          }
+      }
 
       setState(() {
         _isLoading = false;
-
-        _error = e.response != null
-            ? 'Server error: ${e.response?.statusCode}'
-            : 'Could not connect to the server. '
-                'Check your server URL and network.';
+        _error = message;
       });
     } catch (e) {
       if (!mounted) return;
@@ -238,7 +308,8 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     for (final key in keys) {
       final value = map[key];
 
-      if (value != null && value.toString().trim().isNotEmpty) {
+      if (value != null &&
+          value.toString().trim().isNotEmpty) {
         return value.toString();
       }
     }
@@ -293,7 +364,8 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
 
     if (first is! Map) return null;
 
-    final attachment = Map<String, dynamic>.from(first);
+    final attachment =
+        Map<String, dynamic>.from(first);
 
     final path = _value(
       attachment,
@@ -302,19 +374,16 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
 
     if (path.isEmpty) return null;
 
-    if (path.startsWith('http://') || path.startsWith('https://')) {
+    if (path.startsWith('http://') ||
+        path.startsWith('https://')) {
       return path;
     }
 
-    final prefix = widget.baseUrl != null && widget.baseUrl!.isNotEmpty
-        ? widget.baseUrl!
-        : _openapi.dio.options.baseUrl;
-
     if (path.startsWith('/')) {
-      return '$prefix$path';
+      return '$_baseUrl$path';
     }
 
-    return '$prefix/api/attachments/file/$path';
+    return '$_baseUrl/api/attachments/file/$path';
   }
 
   // --------------------------------------------------
@@ -324,11 +393,13 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
   Color _statusColor(String status) {
     final value = status.toUpperCase();
 
-    if (value.contains('COMPLETE') || value.contains('RESOLVED')) {
+    if (value.contains('COMPLETE') ||
+        value.contains('RESOLVED')) {
       return const Color(0xFF48C78E);
     }
 
-    if (value.contains('PROGRESS') || value.contains('ASSIGNED')) {
+    if (value.contains('PROGRESS') ||
+        value.contains('ASSIGNED')) {
       return const Color(0xFFFFB74D);
     }
 
@@ -460,7 +531,8 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
     if (_tickets.isEmpty) {
       return _messageState(
         icon: Icons.inbox_outlined,
-        message: 'No tickets yet. Be the first to report an issue.',
+        message:
+            'No tickets yet. Be the first to report an issue.',
         buttonText: 'Reload',
         onPressed: () => _loadTickets(refresh: true),
       );
@@ -480,7 +552,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 children: [
                   Text(
                     _error!,
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                    ),
                   ),
                   TextButton(
                     onPressed: () => _loadTickets(),
@@ -506,7 +580,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               child: Center(
                 child: Text(
                   "You're all caught up",
-                  style: TextStyle(color: Colors.white54),
+                  style: TextStyle(
+                    color: Colors.white54,
+                  ),
                 ),
               ),
             );
@@ -557,7 +633,8 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
                     children: [
                       Text(
                         '@$reporter',
@@ -589,6 +666,7 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               ],
             ),
             const SizedBox(height: 10),
+
             if (imageUrl != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
@@ -596,15 +674,19 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                   aspectRatio: 1.55,
                   child: Image.network(
                     imageUrl,
+                    headers: _imageHeaders,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _imagePlaceholder(),
-                    loadingBuilder: (context, child, progress) {
+                    errorBuilder: (_, _, _) =>
+                        _imagePlaceholder(),
+                    loadingBuilder:
+                        (context, child, progress) {
                       if (progress == null) {
                         return child;
                       }
 
                       return _imagePlaceholder(
-                        child: const CircularProgressIndicator(),
+                        child:
+                            const CircularProgressIndicator(),
                       );
                     },
                   ),
@@ -612,7 +694,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               )
             else
               _imagePlaceholder(),
+
             const SizedBox(height: 12),
+
             Text(
               _description(ticket),
               style: const TextStyle(
@@ -621,7 +705,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
                 height: 1.4,
               ),
             ),
+
             const SizedBox(height: 12),
+
             Row(
               children: [
                 _statusChip(status),
@@ -682,7 +768,9 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
               SizedBox(height: 6),
               Text(
                 'No ticket image',
-                style: TextStyle(color: Colors.white38),
+                style: TextStyle(
+                  color: Colors.white38,
+                ),
               ),
             ],
           ),
@@ -740,11 +828,15 @@ class _TicketDashboardPageState extends State<TicketDashboardPage> {
         ),
         const SizedBox(height: 16),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 28,
+          ),
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(
+              color: Colors.white70,
+            ),
           ),
         ),
         const SizedBox(height: 16),
