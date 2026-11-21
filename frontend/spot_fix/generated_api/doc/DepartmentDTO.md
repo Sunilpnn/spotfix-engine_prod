@@ -9,11 +9,11 @@ import 'package:openapi/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **int** |  | [optional] 
-**name** | **String** |  | 
+**name** | **String** |  | [optional] 
 **description** | **String** |  | [optional] 
 **contactEmail** | **String** |  | [optional] 
 **contactPhone** | **String** |  | [optional] 
-**active** | **bool** |  | 
+**active** | **bool** |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -13,7 +13,7 @@ public class DepartmentDTO implements Serializable {
 
     private Long id;
 
-    @NotNull
+   
     @Size(max = 150)
     private String name;
 
@@ -26,7 +26,7 @@ public class DepartmentDTO implements Serializable {
     @Size(max = 20)
     private String contactPhone;
 
-    @NotNull
+  
     private Boolean active;
 
     public Long getId() {

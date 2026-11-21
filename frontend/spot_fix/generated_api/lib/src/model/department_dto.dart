@@ -23,7 +23,7 @@ abstract class DepartmentDTO implements Built<DepartmentDTO, DepartmentDTOBuilde
   int? get id;
 
   @BuiltValueField(wireName: r'name')
-  String get name;
+  String? get name;
 
   @BuiltValueField(wireName: r'description')
   String? get description;
@@ -35,7 +35,7 @@ abstract class DepartmentDTO implements Built<DepartmentDTO, DepartmentDTOBuilde
   String? get contactPhone;
 
   @BuiltValueField(wireName: r'active')
-  bool get active;
+  bool? get active;
 
   DepartmentDTO._();
 
@@ -67,11 +67,13 @@ class _$DepartmentDTOSerializer implements PrimitiveSerializer<DepartmentDTO> {
         specifiedType: const FullType(int),
       );
     }
-    yield r'name';
-    yield serializers.serialize(
-      object.name,
-      specifiedType: const FullType(String),
-    );
+    if (object.name != null) {
+      yield r'name';
+      yield serializers.serialize(
+        object.name,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.description != null) {
       yield r'description';
       yield serializers.serialize(
@@ -93,11 +95,13 @@ class _$DepartmentDTOSerializer implements PrimitiveSerializer<DepartmentDTO> {
         specifiedType: const FullType(String),
       );
     }
-    yield r'active';
-    yield serializers.serialize(
-      object.active,
-      specifiedType: const FullType(bool),
-    );
+    if (object.active != null) {
+      yield r'active';
+      yield serializers.serialize(
+        object.active,
+        specifiedType: const FullType(bool),
+      );
+    }
   }
 
   @override
@@ -132,8 +136,9 @@ class _$DepartmentDTOSerializer implements PrimitiveSerializer<DepartmentDTO> {
         case r'name':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.name = valueDes;
           break;
         case r'description':
@@ -163,8 +168,9 @@ class _$DepartmentDTOSerializer implements PrimitiveSerializer<DepartmentDTO> {
         case r'active':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
           result.active = valueDes;
           break;
         default:

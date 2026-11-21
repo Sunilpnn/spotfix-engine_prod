@@ -10,7 +10,7 @@ class _$DepartmentDTO extends DepartmentDTO {
   @override
   final int? id;
   @override
-  final String name;
+  final String? name;
   @override
   final String? description;
   @override
@@ -18,18 +18,18 @@ class _$DepartmentDTO extends DepartmentDTO {
   @override
   final String? contactPhone;
   @override
-  final bool active;
+  final bool? active;
 
   factory _$DepartmentDTO([void Function(DepartmentDTOBuilder)? updates]) =>
       (DepartmentDTOBuilder()..update(updates))._build();
 
   _$DepartmentDTO._(
       {this.id,
-      required this.name,
+      this.name,
       this.description,
       this.contactEmail,
       this.contactPhone,
-      required this.active})
+      this.active})
       : super._();
   @override
   DepartmentDTO rebuild(void Function(DepartmentDTOBuilder) updates) =>
@@ -139,13 +139,11 @@ class DepartmentDTOBuilder
     final _$result = _$v ??
         _$DepartmentDTO._(
           id: id,
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'DepartmentDTO', 'name'),
+          name: name,
           description: description,
           contactEmail: contactEmail,
           contactPhone: contactPhone,
-          active: BuiltValueNullFieldError.checkNotNull(
-              active, r'DepartmentDTO', 'active'),
+          active: active,
         );
     replace(_$result);
     return _$result;
