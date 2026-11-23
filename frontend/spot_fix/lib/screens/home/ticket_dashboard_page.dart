@@ -1,10 +1,11 @@
-
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:openapi/openapi.dart';
+
+import 'ticket_dashboard_styles.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -105,9 +106,9 @@ class _TicketDashboardPageState
     _loadTickets();
   }
 
-  // ==================================================
+  // ==========================================
   // PAGINATION
-  // ==================================================
+  // ==========================================
 
   void _onScroll() {
     if (!_scrollController.hasClients ||
@@ -124,9 +125,9 @@ class _TicketDashboardPageState
     }
   }
 
-  // ==================================================
+  // ==========================================
   // FETCH ATTACHMENTS
-  // ==================================================
+  // ==========================================
 
   Future<List<Map<String, dynamic>>> _loadAttachments(
     dynamic ticketId,
@@ -185,6 +186,7 @@ class _TicketDashboardPageState
       debugPrint(
         'Attachment API error: ${error.message}',
       );
+
       debugPrint(
         'Status: ${error.response?.statusCode}',
       );
@@ -198,9 +200,9 @@ class _TicketDashboardPageState
     }
   }
 
-  // ==================================================
+  // ==========================================
   // FETCH ATTACHMENTS FOR EACH TICKET
-  // ==================================================
+  // ==========================================
 
   Future<void> _fetchAttachmentsForTicket(
     Map<String, dynamic> ticket,
@@ -229,9 +231,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
-  // LOAD TICKETS
-  // ==================================================
+  // ==========================================
+  // LOAD TICKETS 
+  // ==========================================
 
   Future<void> _loadTickets({
     bool refresh = false,
@@ -314,7 +316,6 @@ class _TicketDashboardPageState
 
       if (!mounted) return;
 
-      // Display tickets immediately.
       setState(() {
         _tickets.addAll(loadedTickets);
         _page++;
@@ -330,6 +331,7 @@ class _TicketDashboardPageState
       if (!mounted) return;
 
       debugPrint('Ticket API error: ${error.message}');
+
       debugPrint(
         'Status: ${error.response?.statusCode}',
       );
@@ -352,9 +354,9 @@ class _TicketDashboardPageState
     }
   }
 
-  // ==================================================
+  // ==========================================
   // COMMON HELPERS
-  // ==================================================
+  // ==========================================
 
   String _value(
     Map<String, dynamic> map,
@@ -413,9 +415,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // IMAGE DATA
-  // ==================================================
+  // ==========================================
 
   Uint8List? _getImageBytes(
     Map<String, dynamic> attachment,
@@ -469,9 +471,9 @@ class _TicketDashboardPageState
     return null;
   }
 
-  // ==================================================
+  // ==========================================
   // IMAGE URL
-  // ==================================================
+  // ==========================================
 
   String? _getImageUrl(
     Map<String, dynamic> attachment,
@@ -515,9 +517,9 @@ class _TicketDashboardPageState
     return baseUri.resolve(encodedPath).toString();
   }
 
-  // ==================================================
+  // ==========================================
   // IMAGE WIDGET
-  // ==================================================
+  // ==========================================
 
   Widget _buildAttachmentImage(
     Map<String, dynamic> attachment, {
@@ -538,7 +540,7 @@ class _TicketDashboardPageState
       );
     }
 
-    final url = _getImageUrl(attachment);
+    final url = _getImageUrl(attachment);   
 
     if (url == null) {
       return _brokenImage();
@@ -571,7 +573,7 @@ class _TicketDashboardPageState
 
   Widget _brokenImage() {
     return Container(
-      color: const Color(0xFF343E47),
+      color: TicketDashboardStyles.imageBackground,
       alignment: Alignment.center,
       child: const Icon(
         Icons.broken_image_outlined,
@@ -581,9 +583,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
-  // FULL-SCREEN IMAGE VIEWER
-  // ==================================================
+  // ==========================================
+  // FULLSCREEN IMAGE VIEWER
+  // ==========================================
 
   void _openImageViewer(
     List<Map<String, dynamic>> attachments,
@@ -602,9 +604,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // TICKET IMAGE GALLERY
-  // ==================================================
+  // ==========================================
 
   Widget _buildTicketGallery(
     List<Map<String, dynamic>> attachments,
@@ -620,7 +622,9 @@ class _TicketDashboardPageState
           0,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(
+            TicketDashboardStyles.imageRadius,
+          ),
           child: AspectRatio(
             aspectRatio: 1.55,
             child: _buildAttachmentImage(
@@ -649,63 +653,29 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
-  // STATUS COLORS
-  // ==================================================
-
-  Color _statusColor(String status) {
-    final value = status.toUpperCase();
-
-    if (value.contains('COMPLETE') ||
-        value.contains('RESOLVED')) {
-      return const Color(0xFF48C78E);
-    }
-
-    if (value.contains('PROGRESS') ||
-        value.contains('ASSIGNED')) {
-      return const Color(0xFFFFB74D);
-    }
-
-    if (value.contains('REJECT')) {
-      return const Color(0xFFFF6B6B);
-    }
-
-    return const Color(0xFF82B7FF);
-  }
-
-  // ==================================================
+  // ==========================================
   // STATUS CHIP
-  // ==================================================
+  // ==========================================
 
   Widget _statusChip(String status) {
-    final color = _statusColor(status);
-
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 11,
         vertical: 7,
       ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: color.withValues(alpha: 0.45),
-        ),
-      ),
+      decoration:
+          TicketDashboardStyles.statusDecoration(status),
       child: Text(
         status.replaceAll('_', ' '),
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
+        style:
+            TicketDashboardStyles.statusTextStyle(status),
       ),
     );
   }
 
-  // ==================================================
+  // ==========================================
   // TOP TOGGLE
-  // ==================================================
+  // ==========================================
 
   void _handleTopToggle() {
     setState(() {
@@ -717,9 +687,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // TICKET CARD
-  // ==================================================
+  // ==========================================
 
   Widget _ticketCard(
     Map<String, dynamic> ticket,
@@ -743,15 +713,11 @@ class _TicketDashboardPageState
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF252D34),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
-        ),
-      ),
+      decoration: TicketDashboardStyles.cardDecoration(),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(
+          TicketDashboardStyles.cardPadding,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -762,7 +728,7 @@ class _TicketDashboardPageState
                 const CircleAvatar(
                   radius: 20,
                   backgroundColor:
-                      Color(0xFF46535E),
+                      TicketDashboardStyles.avatarBackground,
                   child: Icon(
                     Icons.person,
                     color: Colors.white70,
@@ -780,20 +746,16 @@ class _TicketDashboardPageState
                         '@$reporter',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style:
+                            TicketDashboardStyles.username,
                       ),
 
                       const SizedBox(height: 3),
 
                       Text(
                         'Ticket #$ticketNo',
-                        style: const TextStyle(
-                          color: Colors.white60,
-                          fontSize: 12,
-                        ),
+                        style:
+                            TicketDashboardStyles.ticketNumber,
                       ),
                     ],
                   ),
@@ -812,14 +774,13 @@ class _TicketDashboardPageState
             const SizedBox(height: 10),
 
             // ATTACHMENT LOADING OR GALLERY
+
             if (isAttachmentLoading)
               Container(
                 height: 190,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF343E47),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                decoration:
+                    TicketDashboardStyles.imageDecoration(),
                 child: const Center(
                   child: CircularProgressIndicator(),
                 ),
@@ -827,8 +788,7 @@ class _TicketDashboardPageState
             else if (attachments.isNotEmpty)
               _buildTicketGallery(attachments),
 
-            // No image widget is created when there are
-            // no attachments.
+            // No image section when there are no attachments.
 
             const SizedBox(height: 12),
 
@@ -836,11 +796,7 @@ class _TicketDashboardPageState
 
             Text(
               _description(ticket),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                height: 1.4,
-              ),
+              style: TicketDashboardStyles.description,
             ),
 
             const SizedBox(height: 12),
@@ -887,9 +843,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // FEED
-  // ==================================================
+  // ==========================================
 
   Widget _buildFeed() {
     if (_tickets.isEmpty && _isLoading) {
@@ -922,9 +878,9 @@ class _TicketDashboardPageState
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
-        14,
-        14,
-        14,
+        TicketDashboardStyles.pagePadding,
+        TicketDashboardStyles.pagePadding,
+        TicketDashboardStyles.pagePadding,
         24,
       ),
       itemCount: _tickets.length + 1,
@@ -981,9 +937,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // EMPTY / ERROR STATE
-  // ==================================================
+  // ==========================================
 
   Widget _messageState({
     required IconData icon,
@@ -1029,9 +985,9 @@ class _TicketDashboardPageState
     );
   }
 
-  // ==================================================
+  // ==========================================
   // DISPOSE
-  // ==================================================
+  // ==========================================
 
   @override
   void dispose() {
@@ -1042,26 +998,22 @@ class _TicketDashboardPageState
     super.dispose();
   }
 
-  // ==================================================
+  // ==========================================
   // MAIN BUILD
-  // ==================================================
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF101418),
+      backgroundColor: TicketDashboardStyles.background,
 
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1D242A),
+        backgroundColor: TicketDashboardStyles.appBar,
         elevation: 0,
 
         title: const Text(
           'Spot Fix',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TicketDashboardStyles.appTitle,
         ),
 
         actions: [
@@ -1077,16 +1029,15 @@ class _TicketDashboardPageState
       ),
 
       body: RefreshIndicator(
-        color: const Color(0xFF82B7FF),
-        backgroundColor: const Color(0xFF252D34),
+        color: TicketDashboardStyles.primary,
+        backgroundColor: TicketDashboardStyles.card,
         onRefresh: () =>
             _loadTickets(refresh: true),
         child: _buildFeed(),
       ),
 
-      bottomNavigationBar:
-          BottomNavigationBar(
-        backgroundColor: const Color(0xFF1D242A),
+      bottomNavigationBar: BottomNavigationBar(
+        backgroundColor: TicketDashboardStyles.appBar,
         selectedItemColor: Colors.white,
         unselectedItemColor: Colors.white54,
         type: BottomNavigationBarType.fixed,
@@ -1129,9 +1080,9 @@ class _TicketDashboardPageState
   }
 }
 
-// ==================================================
-// IMAGE CAROUSEL FOR TICKET CARD
-// ==================================================
+// ==============================================
+// IMAGE CAROUSEL
+// ==============================================
 
 class _TicketImageCarousel extends StatefulWidget {
   const _TicketImageCarousel({
@@ -1142,6 +1093,7 @@ class _TicketImageCarousel extends StatefulWidget {
 
   final List<Map<String, dynamic>> attachments;
   final ValueChanged<int> onImageTap;
+
   final Widget Function(
     Map<String, dynamic> attachment,
   ) imageBuilder;
@@ -1175,7 +1127,9 @@ class _TicketImageCarouselState
     return Column(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(
+            TicketDashboardStyles.imageRadius,
+          ),
           child: SizedBox(
             height: 220,
             width: double.infinity,
@@ -1251,10 +1205,8 @@ class _TicketImageCarouselState
                       horizontal: 11,
                       vertical: 6,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                    decoration:
+                        TicketDashboardStyles.imageCounterDecoration(),
                     child: Text(
                       '${_currentIndex + 1} / ${widget.attachments.length}',
                       style: const TextStyle(
@@ -1269,9 +1221,9 @@ class _TicketImageCarouselState
           ),
         ),
 
-        // PAGE INDICATORS
-
         const SizedBox(height: 9),
+
+        // PAGE INDICATORS
 
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1282,19 +1234,15 @@ class _TicketImageCarouselState
                   index == _currentIndex;
 
               return AnimatedContainer(
-                duration: const Duration(
-                  milliseconds: 200,
-                ),
+                duration: const Duration(milliseconds: 200),
                 margin: const EdgeInsets.symmetric(
                   horizontal: 3,
                 ),
                 width: isSelected ? 18 : 7,
                 height: 7,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF82B7FF)
-                      : Colors.white30,
-                  borderRadius: BorderRadius.circular(10),
+                decoration:
+                    TicketDashboardStyles.pageIndicator(
+                  selected: isSelected,
                 ),
               );
             },
@@ -1305,9 +1253,9 @@ class _TicketImageCarouselState
   }
 }
 
-// ==================================================
-// FULL-SCREEN ATTACHMENT VIEWER
-// ==================================================
+// ==============================================
+// FULLSCREEN ATTACHMENT VIEWER
+// ==============================================
 
 class _AttachmentViewerPage extends StatefulWidget {
   const _AttachmentViewerPage({
@@ -1411,7 +1359,8 @@ class _AttachmentViewerPageState
 
     if (path.isEmpty) return null;
 
-    final normalizedPath = path.replaceAll('\\', '/');
+    final normalizedPath =
+        path.replaceAll('\\', '/');
 
     final uri = Uri.tryParse(normalizedPath);
 
@@ -1572,9 +1521,9 @@ class _AttachmentViewerPageState
   }
 }
 
-// ==================================================
+// ==============================================
 // TOP TOGGLE
-// ==================================================
+// ==============================================
 
 class _SpotFixTopToggle extends StatelessWidget {
   const _SpotFixTopToggle({
@@ -1595,16 +1544,9 @@ class _SpotFixTopToggle extends StatelessWidget {
         width: 58,
         height: 30,
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: value
-              ? const Color(0xFF343E47)
-              : const Color(0xFF252D34),
-          border: Border.all(
-            color: Colors.white.withValues(
-              alpha: value ? 0.28 : 0.14,
-            ),
-          ),
+        decoration:
+            TicketDashboardStyles.toggleDecoration(
+          value: value,
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 220),
@@ -1615,16 +1557,9 @@ class _SpotFixTopToggle extends StatelessWidget {
           child: Container(
             width: 22,
             height: 22,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: value
-                  ? const Color(0xFF566370)
-                  : const Color(0xFF3B454F),
-              border: Border.all(
-                color: Colors.white.withValues(
-                  alpha: 0.3,
-                ),
-              ),
+            decoration:
+                TicketDashboardStyles.toggleCircleDecoration(
+              value: value,
             ),
             child: const Icon(
               Icons.settings_outlined,
