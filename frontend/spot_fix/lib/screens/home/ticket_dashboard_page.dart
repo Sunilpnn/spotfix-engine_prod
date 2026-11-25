@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:openapi/openapi.dart';
 
 import 'ticket_dashboard_styles.dart';
+import '../../widgets/ticket_raise/ticket_page.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -1029,20 +1030,35 @@ class _TicketDashboardPageState
       ),
 
       body: RefreshIndicator(
+
         color: TicketDashboardStyles.primary,
+
         backgroundColor: TicketDashboardStyles.card,
+         
         onRefresh: () =>
             _loadTickets(refresh: true),
         child: _buildFeed(),
       ),
 
-      bottomNavigationBar: BottomNavigationBar(
+
+
+
+ bottomNavigationBar: BottomNavigationBar(
         backgroundColor: TicketDashboardStyles.appBar,
         selectedItemColor: Colors.white,
         unselectedItemColor: Colors.white54,
         type: BottomNavigationBarType.fixed,
         currentIndex: 0,
-        onTap: (index) {},
+        onTap: (index) {
+          if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const TicketPage(),
+              ),
+            );
+          }
+        },
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
