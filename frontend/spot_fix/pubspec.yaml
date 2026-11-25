@@ -16,7 +16,9 @@ dependencies:
   # Generated OpenAPI client
   openapi:
     path: ./generated_api
-
+  google_sign_in: ^7.2.0
+  image_picker: ^1.2.4
+  speech_to_text: ^7.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

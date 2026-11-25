@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
-
+import 'package:spot_fix/services/google_auth_service.dart';
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -11,7 +11,30 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+//google authebtication
+  late GoogleAuthService googleAuthService;
+  bool isGoogleInitialized = false;
+  @override
+  void initState() {
+    super.initState();
 
+    googleAuthService = GoogleAuthService();
+    initializeGoogle();
+  }
+
+  Future<void> initializeGoogle() async {
+    try {
+      await googleAuthService.initialize();
+
+      if (mounted) {
+        setState(() {
+          isGoogleInitialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Google initialization failed: $e');
+    }
+  }
   // Controllers
   final TextEditingController emailController =
   TextEditingController();
@@ -317,9 +340,36 @@ class _LoginPageState extends State<LoginPage> {
                     width: double.infinity,
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: () {
-                        // TODO: Google authentication
-                      },
+                      onPressed: isGoogleInitialized
+                          ? () async {
+                        try {
+                          final account = await googleAuthService.signIn();
+
+                          if (!mounted) return;
+
+                          if (account != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Welcome ${account.displayName}'),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (!mounted) return;
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Google Sign-In failed. Please try again.',
+                              ),
+                            ),
+                          );
+
+                          debugPrint('Google Sign-In error: $e');
+                        }
+                      }
+                          : null,
+
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF1E293B),
                         side: const BorderSide(
