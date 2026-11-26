@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
-
+import 'package:spot_fix/screens/auth/login_page.dart';
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
@@ -135,6 +135,12 @@ class WelcomePage extends StatelessWidget {
                       child: OutlinedButton(
                         onPressed: () {
                           // TODO: Navigate to Login Page
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const LoginPage(),
+                            ),
+                          );
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF2563EB),
