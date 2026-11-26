@@ -21,6 +21,7 @@ dependencies:
   speech_to_text: ^7.5.0
   file_picker: ^13.4.1
   geolocator: ^14.1.2
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_test:
