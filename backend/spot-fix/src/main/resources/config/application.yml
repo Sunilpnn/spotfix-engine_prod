@@ -226,3 +226,6 @@ jhipster:
 # ===================================================================
 
 # application:
+application:
+  google:
+    client-ids: ${GOOGLE_CLIENT_ID:}
