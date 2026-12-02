@@ -16,9 +16,13 @@ dependencies:
   # Generated OpenAPI client
   openapi:
     path: ./generated_api
+      # New client with Google login (generated with dart-dio)
+  spotfix_api:
+        path: ./packages/spotfix_api
   google_sign_in: ^7.2.0
   image_picker: ^1.2.4
   speech_to_text: ^7.5.0
+  google_sign_in_web: ^1.1.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

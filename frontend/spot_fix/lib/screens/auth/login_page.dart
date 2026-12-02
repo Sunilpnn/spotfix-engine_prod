@@ -1,8 +1,13 @@
 
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
 import 'package:spot_fix/services/google_auth_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:spot_fix/widgets/google_button_stub.dart'
+if (dart.library.js_interop) 'package:spot_fix/widgets/google_button_web.dart';
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -14,6 +19,7 @@ class _LoginPageState extends State<LoginPage> {
 //google authebtication
   late GoogleAuthService googleAuthService;
   bool isGoogleInitialized = false;
+  StreamSubscription<String>? _tokenSub;
   @override
   void initState() {
     super.initState();
@@ -25,7 +31,9 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> initializeGoogle() async {
     try {
       await googleAuthService.initialize();
-
+      if (kIsWeb) {
+        _tokenSub = googleAuthService.idTokenEvents.listen(_handleIdToken);
+      }
       if (mounted) {
         setState(() {
           isGoogleInitialized = true;
@@ -47,9 +55,32 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _tokenSub?.cancel();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  void _handleIdToken(String idToken) {
+    if (!mounted) return;
+    // TEMPORARY check: the backend call is added in Step 7.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Got Google ID token (${idToken.length} characters)')),
+    );
+  }
+
+  Future<void> _onGooglePressed() async {
+    try {
+      final idToken = await googleAuthService.getIdToken();
+      if (idToken == null) return; // cancelled
+      _handleIdToken(idToken);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Sign-In failed. Please try again.')),
+      );
+      debugPrint('Google Sign-In error: $e');
+    }
   }
 
   // Login button action
@@ -336,39 +367,19 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 15),
 
 // GOOGLE LOGIN BUTTON
+                  if (kIsWeb)
+                    Center(
+                      child: isGoogleInitialized
+                          ? renderGoogleButton()
+                          : const SizedBox(height: 44),
+                    )
+                  else
                   SizedBox(
                     width: double.infinity,
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: isGoogleInitialized
-                          ? () async {
-                        try {
-                          final account = await googleAuthService.signIn();
+                      onPressed: isGoogleInitialized ? _onGooglePressed : null,
 
-                          if (!mounted) return;
-
-                          if (account != null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Welcome ${account.displayName}'),
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          if (!mounted) return;
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Google Sign-In failed. Please try again.',
-                              ),
-                            ),
-                          );
-
-                          debugPrint('Google Sign-In error: $e');
-                        }
-                      }
-                          : null,
 
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF1E293B),
