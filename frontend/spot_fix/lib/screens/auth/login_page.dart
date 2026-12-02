@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
 import 'package:spot_fix/services/google_auth_service.dart';
+import 'package:spotfix_api/spotfix_api.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:spot_fix/widgets/google_button_stub.dart'
 if (dart.library.js_interop) 'package:spot_fix/widgets/google_button_web.dart';
@@ -20,6 +21,7 @@ class _LoginPageState extends State<LoginPage> {
   late GoogleAuthService googleAuthService;
   bool isGoogleInitialized = false;
   StreamSubscription<String>? _tokenSub;
+  bool _isSigningIn = false;
   @override
   void initState() {
     super.initState();
@@ -61,12 +63,29 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleIdToken(String idToken) {
-    if (!mounted) return;
-    // TEMPORARY check: the backend call is added in Step 7.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Got Google ID token (${idToken.length} characters)')),
-    );
+  Future<void> _handleIdToken(String idToken) async {
+    if (!mounted || _isSigningIn) return;
+    setState(() => _isSigningIn = true);
+    try {
+      final api = SpotfixApi(basePathOverride: 'http://localhost:8081');
+      final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
+        googleLoginVM: GoogleLoginVM(idToken: idToken),
+      );
+      final jwt = response.data?.idToken;
+      if (!mounted) return;
+      debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Signed in. App JWT received.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign-in failed. Please try again.')),
+      );
+      debugPrint('Backend login error: $e');
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
   }
 
   Future<void> _onGooglePressed() async {
