@@ -70,7 +70,7 @@ jhipster:
     allow-credentials: true
     max-age: 1800
 
-    
+
   security:
     authentication:
       jwt:
@@ -96,3 +96,7 @@ jhipster:
 # ===================================================================
 
 # application:
+
+application:
+  google:
+    client-ids: 331425815179-q50uegq3f303jck68qdq80dro40nmada.apps.googleusercontent.com

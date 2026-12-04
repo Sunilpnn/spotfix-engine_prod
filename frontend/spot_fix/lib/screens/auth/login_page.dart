@@ -1,7 +1,14 @@
 
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
+import 'package:spot_fix/services/google_auth_service.dart';
+import 'package:spotfix_api/spotfix_api.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:spot_fix/services/token_storage.dart';
+import 'package:spot_fix/widgets/google_button_stub.dart'
+if (dart.library.js_interop) 'package:spot_fix/widgets/google_button_web.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -11,7 +18,35 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+//google authebtication
+  late GoogleAuthService googleAuthService;
+  bool isGoogleInitialized = false;
+  StreamSubscription<String>? _tokenSub;
+  bool _isSigningIn = false;
+  final TokenStorage _tokenStorage = TokenStorage();
+  @override
+  void initState() {
+    super.initState();
 
+    googleAuthService = GoogleAuthService();
+    initializeGoogle();
+  }
+
+  Future<void> initializeGoogle() async {
+    try {
+      await googleAuthService.initialize();
+      if (kIsWeb) { //Checks whether the application is running on a web platform.
+        _tokenSub = googleAuthService.idTokenEvents.listen(_handleIdToken);
+      }
+      if (mounted) {
+        setState(() {
+          isGoogleInitialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Google initialization failed: $e');
+    }
+  }
   // Controllers
   final TextEditingController emailController =
   TextEditingController();
@@ -24,9 +59,59 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _tokenSub?.cancel();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleIdToken(String idToken) async {
+    if (!mounted || _isSigningIn) return;
+    setState(() => _isSigningIn = true);
+    const String apiBaseUrl =
+    String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8081');
+    try {
+      final api = SpotfixApi(basePathOverride: apiBaseUrl);
+      final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
+        googleLoginVM: GoogleLoginVM(idToken: idToken),
+      );
+      final jwt = response.data?.idToken;
+      if (jwt == null || jwt.isEmpty) {
+        throw StateError('Backend did not return a token.');
+      }
+      await _tokenStorage.save(jwt);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const TicketDashboardPage()),
+      );
+      //debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Signed in. App JWT received.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign-in failed. Please try again.')),
+      );
+      debugPrint('Backend login error: $e');
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
+  }
+
+  Future<void> _onGooglePressed() async {
+    try {
+      final idToken = await googleAuthService.getIdToken();
+      if (idToken == null) return; // cancelled
+      _handleIdToken(idToken);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Sign-In failed. Please try again.')),
+      );
+      debugPrint('Google Sign-In error: $e');
+    }
   }
 
   // Login button action
@@ -313,13 +398,20 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 15),
 
 // GOOGLE LOGIN BUTTON
+                  if (kIsWeb)
+                    Center(
+                      child: isGoogleInitialized
+                          ? renderGoogleButton()
+                          : const SizedBox(height: 44),
+                    )
+                  else
                   SizedBox(
                     width: double.infinity,
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: () {
-                        // TODO: Google authentication
-                      },
+                      onPressed: isGoogleInitialized ? _onGooglePressed : null,
+
+
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF1E293B),
                         side: const BorderSide(

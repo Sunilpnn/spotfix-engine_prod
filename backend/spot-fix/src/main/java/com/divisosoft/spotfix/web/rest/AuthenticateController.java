@@ -28,7 +28,11 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.*;
-
+import com.divisosoft.spotfix.domain.User;
+import com.divisosoft.spotfix.service.GoogleAuthService;
+import com.divisosoft.spotfix.service.GoogleTokenVerifierService;
+import com.divisosoft.spotfix.web.rest.vm.GoogleLoginVM;
+import io.swagger.v3.oas.annotations.Operation;
 /**
  * Controller to authenticate users.
  */
@@ -47,10 +51,14 @@ public class AuthenticateController {
     private long tokenValidityInSecondsForRememberMe;
 
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
-
-    public AuthenticateController(JwtEncoder jwtEncoder, AuthenticationManagerBuilder authenticationManagerBuilder) {
+    private final GoogleTokenVerifierService googleTokenVerifierService;
+    private final GoogleAuthService googleAuthService;
+    public AuthenticateController(JwtEncoder jwtEncoder, AuthenticationManagerBuilder authenticationManagerBuilder,GoogleTokenVerifierService googleTokenVerifierService,
+                                  GoogleAuthService googleAuthService) {
         this.jwtEncoder = jwtEncoder;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
+        this.googleTokenVerifierService = googleTokenVerifierService;
+        this.googleAuthService = googleAuthService;
     }
 
     @PostMapping("/authenticate")
@@ -71,6 +79,22 @@ public class AuthenticateController {
      * @return the {@link ResponseEntity} with status {@code 204 (No Content)},
      * or with status {@code 401 (Unauthorized)} if not authenticated.
      */
+    @Operation(operationId = "authenticateWithGoogle", summary = "Sign in with a Google ID token")
+    @PostMapping("/authenticate/google")
+    public ResponseEntity<JWTToken> authorizeWithGoogle(@Valid @RequestBody GoogleLoginVM googleLoginVM) {
+        var payload = googleTokenVerifierService.verify(googleLoginVM.getIdToken());
+        User user = googleAuthService.findOrCreateUser(payload);
+
+        var principal = UserWithId.fromUser(user);
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+
+        String jwt = this.createToken(authentication, false);
+        var httpHeaders = new HttpHeaders();
+        httpHeaders.setBearerAuth(jwt);
+        return new ResponseEntity<>(new JWTToken(jwt), httpHeaders, HttpStatus.OK);
+    }
+
+
     @GetMapping("/authenticate")
     public ResponseEntity<Void> isAuthenticated(Principal principal) {
         LOG.debug("REST request to check if the current user is authenticated");
