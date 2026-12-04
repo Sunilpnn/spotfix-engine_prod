@@ -46,6 +46,7 @@ class _TicketDashboardPageState
 
   String? _error;
 
+
   String get _baseUrl {
     final value = widget.baseUrl?.trim();
 
@@ -53,7 +54,8 @@ class _TicketDashboardPageState
       return value;
     }
 
-    return 'http://localhost:8081';
+    return r'http://10.204.164.138:8081' ;
+
   }
 
   Map<String, String> get _imageHeaders {
@@ -340,7 +342,7 @@ class _TicketDashboardPageState
       setState(() {
         _isLoading = false;
         _error =
-            'Could not load tickets. Check your server connection.';
+            'Could not load tickets. Check your server connection.  ${error.message}  ${error.response?.statusCode} ' ;
       });
     } catch (error, stackTrace) {
       if (!mounted) return;
@@ -859,7 +861,7 @@ class _TicketDashboardPageState
       return _messageState(
         icon: Icons.cloud_off_rounded,
         message: _error!,
-        buttonText: 'Try again',
+        buttonText: 'Try again' + _error! ,
         onPressed: () => _loadTickets(),
       );
     }
@@ -1506,7 +1508,7 @@ class _AttachmentViewerPageState
               },
             ),
 
-            if (widget.attachments.length > 1)
+               if (widget.attachments.length > 1)
               Positioned(
                 bottom: 25,
                 left: 0,
