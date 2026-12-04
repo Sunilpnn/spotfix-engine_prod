@@ -51,7 +51,7 @@ class _TicketDashboardPageState
       return value;
     }
 
-    return 'http://localhost:8081';
+    return 'http://10.209.173.89:8081';
   }
 
   Map<String, String> get _imageHeaders {

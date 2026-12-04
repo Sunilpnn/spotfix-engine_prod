@@ -6,6 +6,7 @@ import 'package:spot_fix/screens/auth/register_page.dart';
 import 'package:spot_fix/services/google_auth_service.dart';
 import 'package:spotfix_api/spotfix_api.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:spot_fix/services/token_storage.dart';
 import 'package:spot_fix/widgets/google_button_stub.dart'
 if (dart.library.js_interop) 'package:spot_fix/widgets/google_button_web.dart';
 
@@ -22,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
   bool isGoogleInitialized = false;
   StreamSubscription<String>? _tokenSub;
   bool _isSigningIn = false;
+  final TokenStorage _tokenStorage = TokenStorage();
   @override
   void initState() {
     super.initState();
@@ -33,7 +35,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> initializeGoogle() async {
     try {
       await googleAuthService.initialize();
-      if (kIsWeb) {
+      if (kIsWeb) { //Checks whether the application is running on a web platform.
         _tokenSub = googleAuthService.idTokenEvents.listen(_handleIdToken);
       }
       if (mounted) {
@@ -66,14 +68,24 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleIdToken(String idToken) async {
     if (!mounted || _isSigningIn) return;
     setState(() => _isSigningIn = true);
+    const String apiBaseUrl =
+    String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8081');
     try {
-      final api = SpotfixApi(basePathOverride: 'http://localhost:8081');
+      final api = SpotfixApi(basePathOverride: apiBaseUrl);
       final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
         googleLoginVM: GoogleLoginVM(idToken: idToken),
       );
       final jwt = response.data?.idToken;
+      if (jwt == null || jwt.isEmpty) {
+        throw StateError('Backend did not return a token.');
+      }
+      await _tokenStorage.save(jwt);
       if (!mounted) return;
-      debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const TicketDashboardPage()),
+      );
+      //debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Signed in. App JWT received.')),
       );
