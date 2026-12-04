@@ -20,6 +20,7 @@ class SpotFixApp extends StatelessWidget {
       home: const WelcomePage(),
       routes: {
         '/dashboard': (context) => TicketDashboardPage(
+              
               pageSize: 10,
               initialToggleValue: true,
               onToggleChanged: (isOn) {
