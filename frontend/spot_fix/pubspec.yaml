@@ -17,11 +17,17 @@ dependencies:
   openapi:
     path: ./generated_api
   http: ^1.6.0
+  spotfix_api:
+    path: ./packages/spotfix_api
   image_picker: ^1.2.4
   speech_to_text: ^7.5.0
   file_picker: ^13.4.1
   geolocator: ^14.1.2
   camera: ^0.12.2
+  google_sign_in: ^7.2.0
+  google_sign_in_web: ^1.1.3
+  flutter_secure_storage: ^10.0.0
+
 
 dev_dependencies:
   flutter_test:
