@@ -30,6 +30,18 @@ class _LoginPageState extends State<LoginPage> {
 
     googleAuthService = GoogleAuthService();
     initializeGoogle();
+
+    //It prints whether each token exists
+    Future.wait([
+      _tokenStorage.readAccessToken(),
+      _tokenStorage.readRefreshToken(),
+    ]).then((t) {
+      debugPrint('Stored -> access: ${t[0] != null}, refresh: ${t[1] != null}');
+    }).catchError((e) {
+      debugPrint('Token read failed: $e');
+    });
+
+
   }
 
   Future<void> initializeGoogle() async {
@@ -79,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
       if (jwt == null || jwt.isEmpty) {
         throw StateError('Backend did not return a token.');
       }
-      await _tokenStorage.save(jwt);
+      await _tokenStorage.saveTokens(accessToken: jwt,);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
