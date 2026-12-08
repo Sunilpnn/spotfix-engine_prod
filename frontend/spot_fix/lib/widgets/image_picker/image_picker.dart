@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import 'package:camera/camera.dart' as cam;
 import 'package:image_picker/image_picker.dart' as picker;
 
@@ -227,48 +228,43 @@ class _ImagePickerCardState extends State<ImagePickerCard> {
   // IMAGE PREVIEW
   // --------------------------------------------------
 
-  Widget _buildImagePreview(picker.XFile image) {
+ Widget _buildImagePreview(picker.XFile image) {
+   return FutureBuilder<Uint8List>(
+     future: image.readAsBytes().then(
+       (bytes) => Uint8List.fromList(bytes),
+     ),
+     builder: (context, snapshot) {
+       if (snapshot.connectionState == ConnectionState.waiting) {
+         return const SizedBox(
+           width: 100,
+           height: 100,
+           child: Center(
+             child: CircularProgressIndicator(),
+           ),
+         );
+       }
 
-    return FutureBuilder<List<int>>(
-      future: image.readAsBytes(),
+       if (snapshot.hasError || !snapshot.hasData) {
+         return Container(
+           width: 100,
+           height: 100,
+           color: Colors.grey.shade200,
+           child: const Icon(
+             Icons.broken_image,
+             color: Colors.red,
+           ),
+         );
+       }
 
-      builder: (context, snapshot) {
-
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
-
-          return const SizedBox(
-            width: 100,
-            height: 100,
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
-
-        if (snapshot.hasError || !snapshot.hasData) {
-
-          return Container(
-            width: 100,
-            height: 100,
-            color: Colors.grey.shade200,
-            child: const Icon(
-              Icons.broken_image,
-              color: Colors.red,
-            ),
-          );
-        }
-
-        return Image.memory(
-          snapshot.data!,
-          width: 100,
-          height: 100,
-          fit: BoxFit.cover,
-        );
-      },
-    );
-  }
-
+       return Image.memory(
+         snapshot.data!,
+         width: 100,
+         height: 100,
+         fit: BoxFit.cover,
+       );
+     },
+   );
+ }
   // --------------------------------------------------
   // MAIN UI
   // --------------------------------------------------

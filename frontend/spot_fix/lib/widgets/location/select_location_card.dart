@@ -1,6 +1,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -17,9 +18,7 @@ class SelectLocationCard extends StatefulWidget {
       _SelectLocationCardState();
 }
 
-class _SelectLocationCardState
-    extends State<SelectLocationCard> {
-
+class _SelectLocationCardState extends State<SelectLocationCard> {
   final TextEditingController _locationController =
       TextEditingController();
 
@@ -28,20 +27,31 @@ class _SelectLocationCardState
   Map<String, dynamic>? _myLocation;
 
   bool _isLoading = false;
+  bool _hasSearched = false;
 
-  // Search location using OpenStreetMap
+  static const Color primaryColor = Colors.deepPurple;
+
+  // Search location using OpenStreetMap Nominatim
   Future<void> _searchLocation(String query) async {
+    final searchText = query.trim();
 
-    if (query.trim().isEmpty) return;
+    if (searchText.isEmpty) {
+      _showMessage('Please enter a location.');
+      return;
+    }
+
+    if (_isLoading) return;
 
     setState(() {
       _isLoading = true;
       _results = [];
+      _hasSearched = false;
     });
 
     try {
+      // Default search location
       final fixedQuery =
-          '$query, Palakkad, Kerala, India';
+          '$searchText, Palakkad, Kerala, India';
 
       final uri = Uri.https(
         'nominatim.openstreetmap.org',
@@ -51,33 +61,67 @@ class _SelectLocationCardState
           'q': fixedQuery,
           'countrycodes': 'in',
           'limit': '10',
+          'addressdetails': '1',
+          'accept-language': 'en',
         },
       );
 
-      final response = await http.get(
-        uri,
-        headers: {
-          'User-Agent': 'SpotFixFlutterApp/1.0',
-        },
-      );
+      debugPrint('Location Search URL: $uri');
+
+      final headers = <String, String>{
+        'Accept': 'application/json',
+      };
+
+      // User-Agent can be specified on native platforms.
+      // Browsers control this header on Flutter Web.
+      if (!kIsWeb) {
+        headers['User-Agent'] = 'SpotFixFlutterApp/1.0';
+      }
+
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 20));
+
+      debugPrint('HTTP Status: ${response.statusCode}');
+      debugPrint('API Response: ${response.body}');
 
       if (response.statusCode == 200) {
-
         final data = jsonDecode(response.body);
+
+        if (data is! List) {
+          throw const FormatException(
+            'Invalid location response',
+          );
+        }
 
         if (!mounted) return;
 
         setState(() {
-          _results = data as List<dynamic>;
+          _results = data;
+          _hasSearched = true;
         });
 
+        if (_results.isEmpty) {
+          _showMessage(
+            'No locations found. Try another search.',
+          );
+        }
       } else {
-        _showMessage('Location search failed.');
+        debugPrint(
+          'Nominatim Error: ${response.statusCode}',
+        );
+
+        _showMessage(
+          'Location search failed. HTTP ${response.statusCode}',
+        );
       }
+    } catch (e, stackTrace) {
+      debugPrint('Location Search Error: $e');
+      debugPrintStack(stackTrace: stackTrace);
 
-    } catch (e) {
-      _showMessage('Error searching location: $e');
-
+      _showMessage(
+        'Unable to search location. Please try again.',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -89,34 +133,50 @@ class _SelectLocationCardState
 
   // Select location
   void _selectLocation(dynamic place) {
+    try {
+      final latitude = double.parse(
+        place['lat'].toString(),
+      );
 
-    final locationDTO = {
-      'addressText': place['display_name'],
-      'latitude': double.parse(place['lat'].toString()),
-      'longitude': double.parse(place['lon'].toString()),
-      'landmark': '',
-      'ward': {
-        'id': 1,
-      },
-    };
+      final longitude = double.parse(
+        place['lon'].toString(),
+      );
 
-    setState(() {
-      _myLocation = locationDTO;
-      _results = [];
-      _locationController.clear();
-    });
+      final locationDTO = <String, dynamic>{
+        'addressText': place['display_name'] ?? '',
+        'latitude': latitude,
+        'longitude': longitude,
+        'landmark': '',
+        'ward': {
+          'id': 1,
+        },
+      };
 
-    widget.onSendLocation?.call(locationDTO);
+      setState(() {
+        _myLocation = locationDTO;
+        _results = [];
+        _hasSearched = false;
+        _locationController.clear();
+      });
+
+      // Send selected location to parent widget
+      widget.onSendLocation?.call(locationDTO);
+
+      _showMessage('Location selected successfully.');
+    } catch (e) {
+      debugPrint('Location Selection Error: $e');
+      _showMessage('Unable to select this location.');
+    }
   }
 
   // Show message
   void _showMessage(String message) {
-
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -129,9 +189,6 @@ class _SelectLocationCardState
 
   @override
   Widget build(BuildContext context) {
-
-    const primaryColor = Colors.deepPurple;
-
     return Container(
       padding: const EdgeInsets.all(16),
 
@@ -147,11 +204,9 @@ class _SelectLocationCardState
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           // Header
           const Row(
             children: [
-
               Icon(
                 Icons.location_on,
                 color: primaryColor,
@@ -162,7 +217,6 @@ class _SelectLocationCardState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
                   Text(
                     'Location',
                     style: TextStyle(
@@ -188,10 +242,13 @@ class _SelectLocationCardState
           // Search field
           Row(
             children: [
-
               Expanded(
                 child: TextField(
                   controller: _locationController,
+
+                  textInputAction: TextInputAction.search,
+
+                  onSubmitted: _searchLocation,
 
                   decoration: InputDecoration(
                     hintText: 'Search location',
@@ -206,9 +263,21 @@ class _SelectLocationCardState
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                  ),
 
-                  onSubmitted: _searchLocation,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(
+                        color: Colors.grey.shade300,
+                      ),
+                    ),
+
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: primaryColor,
+                      ),
+                    ),
+                  ),
                 ),
               ),
 
@@ -226,13 +295,27 @@ class _SelectLocationCardState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
                   foregroundColor: Colors.white,
+
                   padding: const EdgeInsets.symmetric(
                     vertical: 16,
                     horizontal: 16,
                   ),
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
 
-                child: const Text('Search'),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Search'),
               ),
             ],
           ),
@@ -242,11 +325,14 @@ class _SelectLocationCardState
           // Loading indicator
           if (_isLoading)
             const Center(
-              child: CircularProgressIndicator(),
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: CircularProgressIndicator(),
+              ),
             ),
 
           // Search results
-          if (_results.isNotEmpty)
+          if (!_isLoading && _results.isNotEmpty)
             Container(
               constraints: const BoxConstraints(
                 maxHeight: 250,
@@ -271,13 +357,11 @@ class _SelectLocationCardState
                 },
 
                 itemBuilder: (context, index) {
-
                   final place = _results[index];
 
                   return ListTile(
-
                     leading: const Icon(
-                      Icons.navigation,
+                      Icons.location_on,
                       color: primaryColor,
                     ),
 
@@ -286,6 +370,8 @@ class _SelectLocationCardState
                       style: const TextStyle(
                         fontSize: 13,
                       ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                     ),
 
                     trailing: const Icon(
@@ -302,13 +388,22 @@ class _SelectLocationCardState
 
           // No results
           if (!_isLoading &&
-              _results.isEmpty &&
-              _locationController.text.isNotEmpty)
-            const SizedBox.shrink(),
+              _hasSearched &&
+              _results.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(
+                child: Text(
+                  'No locations found.',
+                  style: TextStyle(
+                    color: Colors.grey,
+                  ),
+                ),
+              ),
+            ),
 
           // Selected location
           if (_myLocation != null) ...[
-
             const SizedBox(height: 16),
 
             Container(
@@ -319,19 +414,33 @@ class _SelectLocationCardState
               decoration: BoxDecoration(
                 color: Colors.deepPurple.shade50,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Colors.deepPurple.shade100,
+                ),
               ),
 
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 18,
+                      ),
 
-                  const Text(
-                    'Selected Location',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
+                      SizedBox(width: 8),
+
+                      Text(
+                        'Selected Location',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: 8),
@@ -357,6 +466,22 @@ class _SelectLocationCardState
                     style: const TextStyle(
                       fontSize: 12,
                     ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _myLocation = null;
+                      });
+                    },
+
+                    icon: const Icon(
+                      Icons.edit_location_alt,
+                    ),
+
+                    label: const Text('Change Location'),
                   ),
                 ],
               ),

@@ -1,134 +1,100 @@
+import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/speech_to_text/speech_to_text.dart' as stt;
+
+import 'package:record/record.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'package:flutter_whisper_ggml/flutter_whisper.dart';
 
 class SpeechToTextCard extends StatefulWidget {
   final ValueChanged<String>? onSendSpeech;
+  final String languageCode;
 
   const SpeechToTextCard({
     super.key,
     this.onSendSpeech,
+    this.languageCode = 'auto',
   });
 
   @override
-  State<SpeechToTextCard> createState() =>
-      _SpeechToTextCardState();
+  State<SpeechToTextCard> createState() => _SpeechToTextCardState();
 }
 
 class _SpeechToTextCardState extends State<SpeechToTextCard> {
+  final AudioRecorder _recorder = AudioRecorder();
 
-  late stt.SpeechToText _speech;
-  late TextEditingController _textController;
+  final TextEditingController _textController =
+      TextEditingController();
+
+  FlutterWhisper? _whisper;
 
   bool _isAvailable = false;
   bool _isRecording = false;
   bool _isLoading = true;
+  bool _isTranscribing = false;
+
+  double _downloadProgress = 0;
 
   String _text = '';
-
-  // Selected language
-  String _selectedLanguage = 'en_IN';
-
-  // Supported Indian languages
-  final Map<String, String> _languages = {
-    'en_IN': 'English',
-    'ml_IN': 'Malayalam',
-    'ta_IN': 'Tamil',
-    'hi_IN': 'Hindi',
-    'te_IN': 'Telugu',
-  };
-
-  // Languages actually available on device
-  List<stt.LocaleName> _availableLocales = [];
+  String _detectedLanguage = '';
 
   @override
   void initState() {
     super.initState();
-
-    _speech = stt.SpeechToText();
-    _textController = TextEditingController();
-
-    _initSpeech();
+    _initializeWhisper();
   }
 
-  // Initialize speech recognition
-  Future<void> _initSpeech() async {
+  String _cleanTranscript(String raw) {
+    return raw
+        .replaceAll(RegExp(r'\[[^\]]*\]|\([^\)]*\)'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  // --------------------------------------------------
+  // INITIALIZE WHISPER MODEL
+  // --------------------------------------------------
+
+  Future<void> _initializeWhisper() async {
     try {
+      debugPrint('Loading Whisper model...');
 
-      final available = await _speech.initialize(
-
-        onStatus: (status) {
-
-          debugPrint('Speech status: $status');
-
+      final whisper = await FlutterWhisper.loadModel(
+        model: WhisperModels.baseQ5_1,
+        config: const WhisperModelConfig(
+          useGpu: false,
+        ),
+        onDownloadProgress: (progress) {
           if (!mounted) return;
 
           setState(() {
-            _isRecording = status == 'listening';
+            _downloadProgress = progress.percent.toDouble();
           });
-        },
-
-        onError: (error) {
 
           debugPrint(
-            'Speech error: ${error.errorMsg}',
+            'Whisper model download: ${progress.percent}%',
           );
-
-          if (!mounted) return;
-
-          setState(() {
-            _isRecording = false;
-          });
         },
-
-        debugLogging: true,
       );
 
-      if (!available) {
-        if (!mounted) return;
-
-        setState(() {
-          _isAvailable = false;
-          _isLoading = false;
-        });
-
+      if (!mounted) {
+        await whisper.dispose();
         return;
       }
 
-      // Get supported device languages
-      final locales = await _speech.locales();
-
-      debugPrint('Available speech languages:');
-
-      for (final locale in locales) {
-        debugPrint(
-          '${locale.name} : ${locale.localeId}',
-        );
-      }
-
-      if (!mounted) return;
+      _whisper = whisper;
 
       setState(() {
-
         _isAvailable = true;
-        _availableLocales = locales;
         _isLoading = false;
-
       });
 
-      // Select first available language if English India
-      // is not installed.
-      final selectedLocale = _findLocale(_selectedLanguage);
-
-      if (selectedLocale == null && locales.isNotEmpty) {
-        setState(() {
-          _selectedLanguage = locales.first.localeId;
-        });
-      }
-
+      debugPrint('Whisper model loaded successfully.');
     } catch (e) {
-
-      debugPrint('Speech initialization failed: $e');
+      debugPrint('Whisper initialization error: $e');
 
       if (!mounted) return;
 
@@ -136,524 +102,379 @@ class _SpeechToTextCardState extends State<SpeechToTextCard> {
         _isAvailable = false;
         _isLoading = false;
       });
+
+      _showMessage('Unable to load speech recognition model.');
     }
   }
 
-  // Find the actual locale supported by device.
-  stt.LocaleName? _findLocale(String languageCode) {
+  // --------------------------------------------------
+  // START RECORDING
+  // --------------------------------------------------
 
-    final normalized = languageCode.replaceAll('-', '_').toLowerCase();
-
-    // First try exact match.
-    for (final locale in _availableLocales) {
-
-      if (locale.localeId.replaceAll('-', '_').toLowerCase() ==
-          normalized) {
-        return locale;
-      }
-    }
-
-    // Otherwise match language code.
-    final language = normalized.split('_').first;
-
-    for (final locale in _availableLocales) {
-
-      final deviceLanguage =
-          locale.localeId.replaceAll('-', '_').toLowerCase();
-
-      if (deviceLanguage.split('_').first == language) {
-        return locale;
-      }
-    }
-
-    return null;
-  }
-
-  // Change language
-  void _changeLanguage(String? value) {
-
-    if (value == null) return;
-
-    if (_isRecording) {
-      _stopListening();
-    }
-
-    setState(() {
-      _selectedLanguage = value;
-    });
-
-    final locale = _findLocale(value);
-
-    if (locale == null) {
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${_languages[value]} is not available on this device. '
-            'Please install its speech language pack.',
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    debugPrint(
-      'Selected language: ${locale.name} (${locale.localeId})',
-    );
-  }
-
-  // Start recording
   Future<void> _startListening() async {
-
-    if (!_isAvailable) {
-
-      _showMessage(
-        'Speech recognition is not available.',
-      );
-
-      return;
-    }
-
-    final locale = _findLocale(_selectedLanguage);
-
-    if (locale == null) {
-
-      _showMessage(
-        '${_languages[_selectedLanguage]} is not supported '
-        'on this device. Please install the language pack.',
-      );
-
+    if (_isLoading || !_isAvailable || _isTranscribing) {
       return;
     }
 
     try {
+      final hasPermission = await _recorder.hasPermission();
+
+      if (!hasPermission) {
+        _showMessage('Microphone permission is required.');
+        return;
+      }
+
+      String recordingPath;
+
+      if (kIsWeb) {
+        recordingPath = 'speech_recording.wav';
+      } else {
+        final directory = await getTemporaryDirectory();
+        recordingPath =
+            '${directory.path}/speech_recording.wav';
+      }
+
+      await _recorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.wav,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+        path: recordingPath,
+      );
+
+      if (!mounted) return;
 
       setState(() {
         _isRecording = true;
+        _detectedLanguage = '';
       });
 
-      await _speech.listen(
-
-        onResult: (result) {
-
-          if (!mounted) return;
-
-          setState(() {
-
-            _text = result.recognizedWords;
-
-            _textController.value = TextEditingValue(
-              text: _text,
-              selection: TextSelection.collapsed(
-                offset: _text.length,
-              ),
-            );
-
-          });
-
-          widget.onSendSpeech?.call(_text);
-
-        },
-
-        localeId: locale.localeId,
-
-        listenFor: const Duration(seconds: 60),
-
-        pauseFor: const Duration(seconds: 5),
-
-        partialResults: true,
-
-        listenMode: stt.ListenMode.dictation,
-      );
-
+      debugPrint('Recording started at: $recordingPath');
     } catch (e) {
+      debugPrint('Recording start error: $e');
 
-      debugPrint('Recording error: $e');
+      if (!mounted) return;
+
+      _showMessage('Unable to start recording.');
+    }
+  }
+
+  // --------------------------------------------------
+  // STOP RECORDING AND TRANSCRIBE
+  // --------------------------------------------------
+
+  Future<void> _stopListening() async {
+    if (!_isRecording) return;
+
+    try {
+      final audioPath = await _recorder.stop();
 
       if (!mounted) return;
 
       setState(() {
         _isRecording = false;
+        _isTranscribing = true;
       });
 
-      _showMessage('Unable to start speech recognition.');
+      if (audioPath == null || audioPath.isEmpty) {
+        throw Exception('Recording file not found.');
+      }
+
+      if (!kIsWeb) {
+        final file = File(audioPath);
+        if (!await file.exists() || await file.length() < 1024) {
+          throw Exception('Recorded audio is empty or too short.');
+        }
+        debugPrint('Audio file size: ${await file.length()} bytes');
+      }
+
+      final whisper = _whisper;
+
+      if (whisper == null) {
+        throw Exception('Whisper model is unavailable.');
+      }
+
+      final result = await whisper.transcribeFile(
+        audioPath,
+        config: WhisperTranscribeConfig(
+          language: widget.languageCode,
+        ),
+      );
+
+      if (!mounted) return;
+
+      final recognizedText = _cleanTranscript(result.text);
+      final detectedLanguage = result.language;
+
+      debugPrint('--------------------------------');
+      debugPrint('RAW TEXT: ${result.text}');
+      debugPrint('CLEANED TEXT: $recognizedText');
+      debugPrint('DETECTED LANGUAGE: $detectedLanguage');
+      debugPrint('--------------------------------');
+
+      setState(() {
+        _text = recognizedText;
+        _detectedLanguage = detectedLanguage;
+        _isTranscribing = false;
+
+        _textController.value = TextEditingValue(
+          text: recognizedText,
+          selection: TextSelection.collapsed(
+            offset: recognizedText.length,
+          ),
+        );
+      });
+
+      if (recognizedText.isNotEmpty) {
+        widget.onSendSpeech?.call(recognizedText);
+
+        _showMessage(
+          'Speech converted successfully ($detectedLanguage).',
+        );
+      } else {
+        _showMessage(
+          'No clear speech detected. Please speak closer to the mic and try again.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Transcription error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isRecording = false;
+        _isTranscribing = false;
+      });
+
+      _showMessage('Unable to recognize speech. Please try again.');
     }
   }
 
-  // Stop recording
-  Future<void> _stopListening() async {
+  // --------------------------------------------------
+  // MANUAL TEXT CHANGE
+  // --------------------------------------------------
 
-    await _speech.stop();
-
-    if (!mounted) return;
-
-    setState(() {
-      _isRecording = false;
-    });
-
-    widget.onSendSpeech?.call(_text);
+  void _onTextChanged(String value) {
+    _text = value;
+    widget.onSendSpeech?.call(value);
   }
 
-  // Clear text
+  // --------------------------------------------------
+  // CLEAR TEXT
+  // --------------------------------------------------
+
   Future<void> _clearText() async {
+    try {
+      if (_isRecording) {
+        await _recorder.stop();
+      }
 
-    await _speech.cancel();
+      if (_isTranscribing) {
+        _whisper?.cancel();
+      }
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
+      setState(() {
+        _isRecording = false;
+        _isTranscribing = false;
+        _text = '';
+        _detectedLanguage = '';
+        _textController.clear();
+      });
 
-      _text = '';
-
-      _textController.clear();
-
-      _isRecording = false;
-
-    });
-
-    widget.onSendSpeech?.call('');
+      widget.onSendSpeech?.call('');
+    } catch (e) {
+      debugPrint('Clear error: $e');
+    }
   }
 
-  // Show messages
+  // --------------------------------------------------
+  // MESSAGE
+  // --------------------------------------------------
+
   void _showMessage(String message) {
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 3),
       ),
     );
   }
 
+  // --------------------------------------------------
+  // DISPOSE
+  // --------------------------------------------------
+
   @override
   void dispose() {
-
-    _speech.cancel();
-
     _textController.dispose();
-
+    _recorder.dispose();
+    _whisper?.dispose();
     super.dispose();
   }
 
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
-
-    const primaryColor = Colors.deepPurple;
-
     return Container(
-
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: Colors.grey.shade300,
         ),
       ),
-
       child: Column(
-
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
-          // HEADER
-          Row(
-
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-            children: [
-
-              const Row(
-                children: [
-
-                  Icon(
-                    Icons.mic,
-                    color: primaryColor,
-                  ),
-
-                  SizedBox(width: 8),
-
-                  Text(
-                    'Describe the Issue',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-
-                ],
-              ),
-
-              TextButton.icon(
-
-                onPressed: _clearText,
-
-                icon: const Icon(
-                  Icons.delete_outline,
-                  size: 16,
-                  color: Colors.red,
-                ),
-
-                label: const Text(
-                  'Clear',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // LANGUAGE SELECTION
-          Row(
-
-            children: [
-
-              const Icon(
-                Icons.language,
-                color: primaryColor,
-              ),
-
-              const SizedBox(width: 10),
-
-              const Text(
-                'Speech Language',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-
-              const Spacer(),
-
-              if (_isLoading)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                ),
-
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          DropdownButtonFormField<String>(
-
-            value: _selectedLanguage,
-
-            isExpanded: true,
-
-            decoration: InputDecoration(
-
-              filled: true,
-
-              fillColor: Colors.grey.shade50,
-
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-
+          const Text(
+            'Describe the Issue',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
             ),
-
-            items: _languages.entries.map((entry) {
-
-              final locale = _findLocale(entry.key);
-
-              final supported = locale != null;
-
-              return DropdownMenuItem<String>(
-
-                value: entry.key,
-
-                child: Row(
-
-                  children: [
-
-                    Expanded(
-                      child: Text(entry.value),
-                    ),
-
-                    if (!supported)
-                      const Text(
-                        'Not installed',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.red,
-                        ),
-                      ),
-
-                  ],
-                ),
-              );
-
-            }).toList(),
-
-            onChanged: _isLoading
-                ? null
-                : _changeLanguage,
-
           ),
-
-          const SizedBox(height: 12),
-
-          // TEXT INPUT
-          TextField(
-
-            controller: _textController,
-
-            maxLines: 4,
-
-            maxLength: 1000,
-
-            onChanged: (value) {
-
-              _text = value;
-
-              widget.onSendSpeech?.call(value);
-
-            },
-
-            decoration: InputDecoration(
-
-              hintText:
-                  'Speak or type to describe the issue...',
-
-              filled: true,
-
-              fillColor: Colors.grey.shade50,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+          const SizedBox(height: 8),
+          const Text(
+            'Type your complaint or use the microphone '
+            'to describe it in your preferred language.',
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.black54,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_isLoading) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            Text(
+              'Loading speech model... '
+              '${_downloadProgress.toStringAsFixed(0)}%',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black54,
               ),
-
+            ),
+          ],
+          TextField(
+            controller: _textController,
+            onChanged: _onTextChanged,
+            minLines: 4,
+            maxLines: 7,
+            style: const TextStyle(
+              color: Colors.black87,
+              fontSize: 15,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Describe your issue here...',
+              hintStyle: const TextStyle(
+                color: Colors.black45,
+              ),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
                   color: Colors.grey.shade300,
                 ),
               ),
             ),
           ),
-
-          const SizedBox(height: 8),
-
-          // RECORDING BUTTONS
+          const SizedBox(height: 12),
+          if (_detectedLanguage.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Detected language: ${_languageName(_detectedLanguage)}',
+                style: const TextStyle(
+                  color: Colors.green,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          if (_isTranscribing) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            const Text(
+              'Recognizing your speech...',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
-
             children: [
-
               Expanded(
-
                 child: ElevatedButton.icon(
-
-                  onPressed: _isRecording || _isLoading
+                  onPressed: _isLoading || _isTranscribing
                       ? null
-                      : _startListening,
-
+                      : _isRecording
+                          ? _stopListening
+                          : _startListening,
                   icon: Icon(
-                    _isRecording
-                        ? Icons.graphic_eq
-                        : Icons.mic,
+                    _isRecording ? Icons.stop : Icons.mic,
                   ),
-
                   label: Text(
                     _isRecording
-                        ? 'Listening...'
-                        : 'Start Recording',
+                        ? 'Stop Recording'
+                        : 'Start Speaking',
                   ),
-
                   style: ElevatedButton.styleFrom(
-
-                    backgroundColor: primaryColor,
-
+                    backgroundColor:
+                        _isRecording ? Colors.red : Colors.blue,
                     foregroundColor: Colors.white,
-
                     padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                    ),
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      vertical: 13,
                     ),
                   ),
                 ),
               ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-
-                child: OutlinedButton.icon(
-
-                  onPressed: _isRecording
-                      ? _stopListening
-                      : null,
-
-                  icon: const Icon(Icons.stop),
-
-                  label: const Text('Stop Recording'),
-
-                  style: OutlinedButton.styleFrom(
-
-                    foregroundColor: Colors.red,
-
-                    side: const BorderSide(
-                      color: Colors.red,
-                    ),
-
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                    ),
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
+              const SizedBox(width: 10),
+              IconButton(
+                onPressed: _text.isEmpty && !_isRecording
+                    ? null
+                    : _clearText,
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Clear text',
               ),
             ],
           ),
-
-          const SizedBox(height: 8),
-
-          // STATUS
-          Text(
-
-            _isLoading
-                ? 'Initializing speech recognition...'
-                : !_isAvailable
-                    ? 'Speech recognition unavailable'
-                    : _isRecording
-                        ? 'Listening in ${_languages[_selectedLanguage]}...'
-                        : 'Ready to recognize speech',
-
-            style: TextStyle(
-              fontSize: 12,
-              color: _isAvailable
-                  ? Colors.green
-                  : Colors.red,
-            ),
-
-            textAlign: TextAlign.center,
-          ),
-
         ],
       ),
     );
+  }
+
+  String _languageName(String code) {
+    switch (code.toLowerCase()) {
+      case 'ml':
+        return 'Malayalam';
+      case 'hi':
+        return 'Hindi';
+      case 'en':
+        return 'English';
+      case 'ta':
+        return 'Tamil';
+      case 'te':
+        return 'Telugu';
+      default:
+        return code.toUpperCase();
+    }
   }
 }
