@@ -123,6 +123,7 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sign-in failed. Please try again.')),
       );
+
       debugPrint('Backend login error: $e');
     } finally {
       if (mounted) setState(() => _isSigningIn = false);
