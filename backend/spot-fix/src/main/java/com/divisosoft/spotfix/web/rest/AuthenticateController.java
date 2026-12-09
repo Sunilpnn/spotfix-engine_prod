@@ -217,7 +217,12 @@ public class AuthenticateController {
         }
 
         @JsonProperty("id_token")
-        String getRefreshToken() {
+        public String getIdToken() {
+            return idToken;
+        }
+
+        @JsonProperty("refresh_token")
+        public String getRefreshToken() {
             return refreshToken;
         }
 

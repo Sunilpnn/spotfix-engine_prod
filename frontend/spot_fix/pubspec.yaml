@@ -17,8 +17,6 @@ dependencies:
   openapi:
     path: ./generated_api
   http: ^1.6.0
-  spotfix_api:
-    path: ./packages/spotfix_api
   image_picker: ^1.2.4
   speech_to_text: ^7.5.0
   file_picker: ^13.4.1

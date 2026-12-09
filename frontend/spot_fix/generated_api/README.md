@@ -79,8 +79,10 @@ Class | Method | HTTP request | Description
 [*AttachmentResourceApi*](doc/AttachmentResourceApi.md) | [**getAttachment**](doc/AttachmentResourceApi.md#getattachment) | **GET** /api/attachments/{id} | 
 [*AttachmentResourceApi*](doc/AttachmentResourceApi.md) | [**partialUpdateAttachment**](doc/AttachmentResourceApi.md#partialupdateattachment) | **PATCH** /api/attachments/{id} | 
 [*AttachmentResourceApi*](doc/AttachmentResourceApi.md) | [**updateAttachment**](doc/AttachmentResourceApi.md#updateattachment) | **PUT** /api/attachments/{id} | 
+[*AuthenticateControllerApi*](doc/AuthenticateControllerApi.md) | [**authenticateWithGoogle**](doc/AuthenticateControllerApi.md#authenticatewithgoogle) | **POST** /api/authenticate/google | Sign in with a Google ID token
 [*AuthenticateControllerApi*](doc/AuthenticateControllerApi.md) | [**authorize**](doc/AuthenticateControllerApi.md#authorize) | **POST** /api/authenticate | 
 [*AuthenticateControllerApi*](doc/AuthenticateControllerApi.md) | [**isAuthenticated**](doc/AuthenticateControllerApi.md#isauthenticated) | **GET** /api/authenticate | 
+[*AuthenticateControllerApi*](doc/AuthenticateControllerApi.md) | [**refreshToken**](doc/AuthenticateControllerApi.md#refreshtoken) | **POST** /api/authenticate/refresh | Refresh access and refresh tokens
 [*AuthorityResourceApi*](doc/AuthorityResourceApi.md) | [**createAuthority**](doc/AuthorityResourceApi.md#createauthority) | **POST** /api/authorities | 
 [*AuthorityResourceApi*](doc/AuthorityResourceApi.md) | [**deleteAuthority**](doc/AuthorityResourceApi.md#deleteauthority) | **DELETE** /api/authorities/{id} | 
 [*AuthorityResourceApi*](doc/AuthorityResourceApi.md) | [**getAllAuthorities**](doc/AuthorityResourceApi.md#getallauthorities) | **GET** /api/authorities | 
@@ -237,6 +239,7 @@ Class | Method | HTTP request | Description
  - [BudgetLedgerDTO](doc/BudgetLedgerDTO.md)
  - [CommentDTO](doc/CommentDTO.md)
  - [DepartmentDTO](doc/DepartmentDTO.md)
+ - [GoogleLoginVM](doc/GoogleLoginVM.md)
  - [GramaPanchayatDTO](doc/GramaPanchayatDTO.md)
  - [JWTToken](doc/JWTToken.md)
  - [KeyAndPasswordVM](doc/KeyAndPasswordVM.md)
@@ -247,6 +250,7 @@ Class | Method | HTTP request | Description
  - [PasswordChangeDTO](doc/PasswordChangeDTO.md)
  - [PointTransactionDTO](doc/PointTransactionDTO.md)
  - [ProxyDelegationDTO](doc/ProxyDelegationDTO.md)
+ - [RefreshTokenVM](doc/RefreshTokenVM.md)
  - [TicketDTO](doc/TicketDTO.md)
  - [TicketStatusHistoryDTO](doc/TicketStatusHistoryDTO.md)
  - [TicketVoteDTO](doc/TicketVoteDTO.md)

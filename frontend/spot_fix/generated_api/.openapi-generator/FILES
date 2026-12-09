@@ -14,6 +14,7 @@ doc/CommentDTO.md
 doc/CommentResourceApi.md
 doc/DepartmentDTO.md
 doc/DepartmentResourceApi.md
+doc/GoogleLoginVM.md
 doc/GramaPanchayatDTO.md
 doc/GramaPanchayatResourceApi.md
 doc/JWTToken.md
@@ -30,6 +31,7 @@ doc/PointTransactionResourceApi.md
 doc/ProxyDelegationDTO.md
 doc/ProxyDelegationResourceApi.md
 doc/PublicUserResourceApi.md
+doc/RefreshTokenVM.md
 doc/TicketDTO.md
 doc/TicketResourceApi.md
 doc/TicketStatusHistoryDTO.md
@@ -102,6 +104,7 @@ lib/src/model/budget_ledger_dto.dart
 lib/src/model/comment_dto.dart
 lib/src/model/date.dart
 lib/src/model/department_dto.dart
+lib/src/model/google_login_vm.dart
 lib/src/model/grama_panchayat_dto.dart
 lib/src/model/jwt_token.dart
 lib/src/model/key_and_password_vm.dart
@@ -112,6 +115,7 @@ lib/src/model/milestone_audit_dto.dart
 lib/src/model/password_change_dto.dart
 lib/src/model/point_transaction_dto.dart
 lib/src/model/proxy_delegation_dto.dart
+lib/src/model/refresh_token_vm.dart
 lib/src/model/ticket_dto.dart
 lib/src/model/ticket_status_history_dto.dart
 lib/src/model/ticket_vote_dto.dart
@@ -129,3 +133,4 @@ lib/src/model/work_assignment_dto.dart
 lib/src/model/work_plan_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
+test/refresh_token_vm_test.dart

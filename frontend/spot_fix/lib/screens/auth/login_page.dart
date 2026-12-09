@@ -4,7 +4,7 @@ import 'dart:async';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
 import 'package:spot_fix/services/google_auth_service.dart';
-import 'package:spotfix_api/spotfix_api.dart';
+import 'package:openapi/openapi.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:spot_fix/services/token_storage.dart';
 import 'package:spot_fix/widgets/google_button_stub.dart'
@@ -83,15 +83,32 @@ class _LoginPageState extends State<LoginPage> {
     const String apiBaseUrl =
     String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8081');
     try {
-      final api = SpotfixApi(basePathOverride: apiBaseUrl);
+      final api = Openapi(basePathOverride: apiBaseUrl);
       final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
-        googleLoginVM: GoogleLoginVM(idToken: idToken),
+        googleLoginVM: GoogleLoginVM(
+              (b) => b..idToken = idToken,
+        ),
       );
-      final jwt = response.data?.idToken;
-      if (jwt == null || jwt.isEmpty) {
-        throw StateError('Backend did not return a token.');
+
+
+      final accessToken = response.data?.idToken;
+      final refreshToken = response.data?.refreshToken;
+
+      if (accessToken == null || refreshToken == null) {
+        throw Exception('Access token or refresh token is missing');
       }
-      await _tokenStorage.saveTokens(accessToken: jwt,);
+
+      await _tokenStorage.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
+      // Verify tokens after saving
+      final savedAccessToken = await _tokenStorage.readAccessToken();
+      final savedRefreshToken = await _tokenStorage.readRefreshToken();
+
+      debugPrint('AFTER LOGIN - Access token stored: ${savedAccessToken != null}');
+      debugPrint('AFTER LOGIN - Refresh token stored: ${savedRefreshToken != null}');
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
