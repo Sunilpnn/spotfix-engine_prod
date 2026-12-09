@@ -1,791 +1,371 @@
-
-import 'package:flutter/material.dart';
 import 'dart:typed_data';
-import 'package:camera/camera.dart' as cam;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' as picker;
 
 class ImagePickerCard extends StatefulWidget {
-  final ValueChanged<List<picker.XFile>>? onImagesSelected;
+  final ValueChanged<List<picker.XFile>> onImagesSelected;
+  final int maxImages;
 
   const ImagePickerCard({
     super.key,
-    this.onImagesSelected,
+    required this.onImagesSelected,
+    this.maxImages = 5,
   });
 
   @override
-  State<ImagePickerCard> createState() =>
-      _ImagePickerCardState();
+  State<ImagePickerCard> createState() => _ImagePickerCardState();
 }
 
 class _ImagePickerCardState extends State<ImagePickerCard> {
-
   final picker.ImagePicker _picker = picker.ImagePicker();
+  final List<picker.XFile> _selectedImages = [];
+  final Map<String, Uint8List> _bytesCache = {};
 
-  List<picker.XFile> _selectedImages = [];
+  bool _isPicking = false;
+  String? _errorMessage;
 
-  bool _isLoading = false;
+  // Dark slate + soft indigo palette
+  static const Color _background = Color(0xFF11151B);
+  static const Color _surface = Color(0xFF181D24);
+  static const Color _primary = Color(0xFF6366F1);
+  static const Color _accent = Color(0xFFA5B4FC);
 
-  static const Color primaryColor = Colors.deepPurple;
+  static const Color _inkPrimary = Color(0xFFF8FAFC);
+  static const Color _inkSecondary = Color(0xFFCBD5E1);
+  static const Color _inkMuted = Color(0xFF64748B);
 
-  // --------------------------------------------------
-  // OPEN LIVE CAMERA
-  // --------------------------------------------------
+  String _imageKey(picker.XFile file) => '${file.path}::${file.name}';
 
-  Future<void> _takePhoto() async {
+  void _notifyParent() {
+    widget.onImagesSelected(List<picker.XFile>.from(_selectedImages));
+  }
 
-    if (_isLoading) return;
+  Future<void> _pickFromGallery() async {
+    if (_isPicking) return;
+
+    setState(() {
+      _isPicking = true;
+      _errorMessage = null;
+    });
 
     try {
-
-      setState(() {
-        _isLoading = true;
-      });
-
-      // Get available cameras
-      final cameras = await cam.availableCameras();
-
-      if (!mounted) return;
-
-      if (cameras.isEmpty) {
-        _showError('No camera found on this device.');
+      final remaining = widget.maxImages - _selectedImages.length;
+      if (remaining <= 0) {
+        if (!mounted) return;
+        setState(() {
+          _errorMessage = 'Maximum ${widget.maxImages} images allowed.';
+        });
         return;
       }
 
-      // Prefer back camera on mobile.
-      // Laptop webcams generally have a single camera.
-      cam.CameraDescription selectedCamera = cameras.first;
+      // Omit imageQuality to preserve original image dimensions and byte size.
+      final List<picker.XFile> picked = await _picker.pickMultiImage();
+      if (picked.isEmpty) return;
 
-      for (final camera in cameras) {
+      final toAdd = picked.take(remaining).toList();
+      for (final file in toAdd) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty) continue;
+        _bytesCache[_imageKey(file)] = bytes;
+        _selectedImages.add(file);
+      }
 
-        if (camera.lensDirection ==
-            cam.CameraLensDirection.back) {
+      if (!mounted) return;
+      setState(() {
+        if (picked.length > remaining) {
+          _errorMessage =
+              'Only $remaining image(s) added (max ${widget.maxImages}).';
+        }
+      });
+      _notifyParent();
+    } catch (e) {
+      debugPrint('Gallery pick error: $e');
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Unable to pick images from gallery.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isPicking = false);
+      }
+    }
+  }
 
-          selectedCamera = camera;
-          break;
+  Future<void> _pickFromCamera() async {
+    if (_isPicking) return;
+
+    setState(() {
+      _isPicking = true;
+      _errorMessage = null;
+    });
+
+    try {
+      if (_selectedImages.length >= widget.maxImages) {
+        if (!mounted) return;
+        setState(() {
+          _errorMessage = 'Maximum ${widget.maxImages} images allowed.';
+        });
+        return;
+      }
+
+      picker.XFile? photo;
+      try {
+        photo = await _picker.pickImage(
+          source: picker.ImageSource.camera,
+        );
+      } catch (cameraError) {
+        debugPrint('Camera unavailable, falling back to gallery: $cameraError');
+        if (kIsWeb) {
+          photo = await _picker.pickImage(
+            source: picker.ImageSource.gallery,
+          );
+        } else {
+          rethrow;
         }
       }
 
+      if (photo == null) return;
+
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty || !mounted) return;
+
+      _bytesCache[_imageKey(photo)] = bytes;
       setState(() {
-        _isLoading = false;
+        _selectedImages.add(photo!);
       });
-
-      // Open live camera dialog
-      final cam.XFile? capturedImage =
-          await showDialog<cam.XFile>(
-
-        context: context,
-
-        barrierDismissible: false,
-
-        builder: (context) {
-
-          return _LiveCameraDialog(
-            camera: selectedCamera,
-          );
-
-        },
-      );
-
-      if (capturedImage == null) return;
-
+      _notifyParent();
+    } catch (e) {
+      debugPrint('Camera pick error: $e');
       if (!mounted) return;
-
-      // Convert captured image to image_picker XFile.
-      final bytes = await capturedImage.readAsBytes();
-
-      final picker.XFile image = picker.XFile.fromData(
-        bytes,
-        name: 'spotfix_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        mimeType: 'image/jpeg',
-      );
-
       setState(() {
-        _selectedImages.add(image);
+        _errorMessage = 'Unable to capture photo.';
       });
-
-      _notifyImages();
-
-    } catch (e) {
-
-      debugPrint('Camera error: $e');
-
-      _showError('Unable to open camera: $e');
-
     } finally {
-
       if (mounted) {
-
-        setState(() {
-          _isLoading = false;
-        });
-
+        setState(() => _isPicking = false);
       }
     }
   }
 
-  // --------------------------------------------------
-  // GALLERY
-  // --------------------------------------------------
-
-  Future<void> _pickFromGallery() async {
-
-    if (_isLoading) return;
-
-    try {
-
-      setState(() {
-        _isLoading = true;
-      });
-
-      final List<picker.XFile> images =
-          await _picker.pickMultiImage(
-        imageQuality: 80,
-        maxWidth: 1920,
-        maxHeight: 1920,
-      );
-
-      if (!mounted || images.isEmpty) return;
-
-      setState(() {
-        _selectedImages.addAll(images);
-      });
-
-      _notifyImages();
-
-    } catch (e) {
-
-      debugPrint('Gallery error: $e');
-
-      _showError('Unable to open gallery: $e');
-
-    } finally {
-
-      if (mounted) {
-
-        setState(() {
-          _isLoading = false;
-        });
-
-      }
-    }
-  }
-
-  // --------------------------------------------------
-  // IMAGE CALLBACK
-  // --------------------------------------------------
-
-  void _notifyImages() {
-
-    widget.onImagesSelected?.call(
-      List<picker.XFile>.from(_selectedImages),
-    );
-
-  }
-
-  // --------------------------------------------------
-  // REMOVE IMAGE
-  // --------------------------------------------------
-
-  void _removeImage(int index) {
-
+  void _removeAt(int index) {
+    if (index < 0 || index >= _selectedImages.length) return;
+    final removed = _selectedImages.removeAt(index);
+    _bytesCache.remove(_imageKey(removed));
     setState(() {
-      _selectedImages.removeAt(index);
+      _errorMessage = null;
     });
-
-    _notifyImages();
+    _notifyParent();
   }
 
-  // --------------------------------------------------
-  // CLEAR ALL
-  // --------------------------------------------------
-
-  void _clearImages() {
-
+  void _clearAll() {
+    _selectedImages.clear();
+    _bytesCache.clear();
     setState(() {
-      _selectedImages.clear();
+      _errorMessage = null;
     });
-
-    _notifyImages();
+    _notifyParent();
   }
-
-  // --------------------------------------------------
-  // ERROR MESSAGE
-  // --------------------------------------------------
-
-  void _showError(String message) {
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
-    );
-  }
-
-  // --------------------------------------------------
-  // IMAGE PREVIEW
-  // --------------------------------------------------
-
- Widget _buildImagePreview(picker.XFile image) {
-   return FutureBuilder<Uint8List>(
-     future: image.readAsBytes().then(
-       (bytes) => Uint8List.fromList(bytes),
-     ),
-     builder: (context, snapshot) {
-       if (snapshot.connectionState == ConnectionState.waiting) {
-         return const SizedBox(
-           width: 100,
-           height: 100,
-           child: Center(
-             child: CircularProgressIndicator(),
-           ),
-         );
-       }
-
-       if (snapshot.hasError || !snapshot.hasData) {
-         return Container(
-           width: 100,
-           height: 100,
-           color: Colors.grey.shade200,
-           child: const Icon(
-             Icons.broken_image,
-             color: Colors.red,
-           ),
-         );
-       }
-
-       return Image.memory(
-         snapshot.data!,
-         width: 100,
-         height: 100,
-         fit: BoxFit.cover,
-       );
-     },
-   );
- }
-  // --------------------------------------------------
-  // MAIN UI
-  // --------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-
     return Container(
-
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.grey.shade300,
+          color: _inkPrimary.withValues(alpha: 0.14),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-
       child: Column(
-
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
-
-          // HEADER
           Row(
-
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
             children: [
-
-              const Row(
-                children: [
-
-                  Icon(
-                    Icons.attach_file,
-                    color: primaryColor,
+              const Icon(
+                Icons.attach_file_rounded,
+                color: _accent,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Attachments',
+                  style: TextStyle(
+                    color: _inkPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                   ),
-
-                  SizedBox(width: 8),
-
-                  Text(
-                    'Attachments',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (_selectedImages.isNotEmpty)
+                TextButton(
+                  onPressed: _clearAll,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFF87171),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
                   ),
-                ],
-              ),
-
-              if (_selectedImages.isNotEmpty)
-
-                TextButton(
-                  onPressed: _clearImages,
                   child: const Text(
                     'Clear All',
                     style: TextStyle(
-                      color: Colors.red,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
             ],
           ),
-
-          const SizedBox(height: 16),
-
-          // CAMERA AND GALLERY
+          const SizedBox(height: 12),
           Row(
-
             children: [
-
               Expanded(
-
                 child: ElevatedButton.icon(
-
-                  onPressed: _isLoading
-                      ? null
-                      : _takePhoto,
-
+                  onPressed: _isPicking ? null : _pickFromCamera,
                   icon: const Icon(
-                    Icons.camera_alt,
+                    Icons.photo_camera_outlined,
+                    size: 18,
                   ),
-
                   label: const Text('Camera'),
-
                   style: ElevatedButton.styleFrom(
-
-                    backgroundColor: primaryColor,
-
+                    backgroundColor: _primary,
                     foregroundColor: Colors.white,
-
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                    ),
-
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
-
                 child: OutlinedButton.icon(
-
-                  onPressed: _isLoading
-                      ? null
-                      : _pickFromGallery,
-
+                  onPressed: _isPicking ? null : _pickFromGallery,
                   icon: const Icon(
-                    Icons.photo_library,
+                    Icons.photo_library_outlined,
+                    size: 18,
                   ),
-
                   label: const Text('Gallery'),
-
                   style: OutlinedButton.styleFrom(
-
-                    foregroundColor: primaryColor,
-
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
+                    backgroundColor: _background,
+                    foregroundColor: _inkPrimary,
+                    side: BorderSide(
+                      color: _accent.withValues(alpha: 0.35),
                     ),
-
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
               ),
             ],
           ),
-
-          if (_isLoading) ...[
-
-            const SizedBox(height: 12),
-
-            const Center(
-              child: CircularProgressIndicator(),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(
+                color: Color(0xFFF87171),
+                fontSize: 12,
+              ),
             ),
           ],
-
-          const SizedBox(height: 16),
-
-          // SELECTED IMAGES
           if (_selectedImages.isNotEmpty) ...[
-
+            const SizedBox(height: 16),
             Row(
-
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
               children: [
-
                 const Text(
                   'Selected Images',
                   style: TextStyle(
+                    color: _inkSecondary,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
                   ),
                 ),
-
                 Text(
                   '${_selectedImages.length} images',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
+                  style: const TextStyle(
+                    color: _inkMuted,
                     fontSize: 12,
                   ),
                 ),
               ],
             ),
-
-            const SizedBox(height: 12),
-
+            const SizedBox(height: 10),
             Wrap(
-
               spacing: 10,
-
               runSpacing: 10,
+              children: List.generate(_selectedImages.length, (index) {
+                final file = _selectedImages[index];
+                final bytes = _bytesCache[_imageKey(file)];
 
-              children: List.generate(
-
-                _selectedImages.length,
-
-                (index) {
-
-                  final image = _selectedImages[index];
-
-                  return Stack(
-
-                    children: [
-
-                      ClipRRect(
-
-                        borderRadius: BorderRadius.circular(8),
-
-                        child: _buildImagePreview(image),
-                      ),
-
-                      Positioned(
-
-                        top: 4,
-
-                        right: 4,
-
-                        child: GestureDetector(
-
-                          onTap: () => _removeImage(index),
-
-                          child: Container(
-
-                            padding: const EdgeInsets.all(4),
-
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
-                            ),
-
-                            child: const Icon(
-                              Icons.close,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
+                return Stack(
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: _background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _inkPrimary.withValues(alpha: 0.14),
                         ),
                       ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-
-          if (_selectedImages.isEmpty && !_isLoading)
-
-            Padding(
-
-              padding: const EdgeInsets.symmetric(
-                vertical: 12,
-              ),
-
-              child: Center(
-
-                child: Text(
-                  'No images selected',
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-
-// ======================================================
-// LIVE CAMERA DIALOG
-// ======================================================
-
-class _LiveCameraDialog extends StatefulWidget {
-
-  final cam.CameraDescription camera;
-
-  const _LiveCameraDialog({
-    required this.camera,
-  });
-
-  @override
-  State<_LiveCameraDialog> createState() =>
-      _LiveCameraDialogState();
-}
-
-
-class _LiveCameraDialogState
-    extends State<_LiveCameraDialog> {
-
-  late cam.CameraController _controller;
-
-  bool _isInitialized = false;
-
-  bool _isCapturing = false;
-
-  String? _error;
-
-  @override
-  void initState() {
-
-    super.initState();
-
-    _initializeCamera();
-  }
-
-  // Initialize live camera
-  Future<void> _initializeCamera() async {
-
-    try {
-
-      _controller = cam.CameraController(
-
-        widget.camera,
-
-        cam.ResolutionPreset.high,
-
-        enableAudio: false,
-
-      );
-
-      await _controller.initialize();
-
-      if (!mounted) return;
-
-      setState(() {
-        _isInitialized = true;
-      });
-
-    } catch (e) {
-
-      debugPrint('Camera initialization error: $e');
-
-      if (!mounted) return;
-
-      setState(() {
-        _error = e.toString();
-      });
-    }
-  }
-
-  // Capture photo
-  Future<void> _capturePhoto() async {
-
-    if (!_isInitialized || _isCapturing) return;
-
-    try {
-
-      setState(() {
-        _isCapturing = true;
-      });
-
-      final image = await _controller.takePicture();
-
-      if (!mounted) return;
-
-      // Return captured image to parent
-      Navigator.of(context).pop(image);
-
-    } catch (e) {
-
-      debugPrint('Capture error: $e');
-
-      if (!mounted) return;
-
-      setState(() {
-        _isCapturing = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to capture photo: $e'),
-        ),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-
-    if (_isInitialized) {
-      _controller.dispose();
-    }
-
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-
-    return Dialog(
-
-      backgroundColor: Colors.black,
-
-      insetPadding: const EdgeInsets.all(16),
-
-      child: SizedBox(
-
-        width: 600,
-
-        height: 550,
-
-        child: Column(
-
-          children: [
-
-            // CAMERA HEADER
-            Padding(
-
-              padding: const EdgeInsets.all(12),
-
-              child: Row(
-
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
-
-                children: [
-
-                  const Text(
-                    'Live Camera',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  IconButton(
-
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-
-                    icon: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // CAMERA PREVIEW
-            Expanded(
-
-              child: Center(
-
-                child: _error != null
-
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          'Camera error:\n$_error',
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-
-                    : !_isInitialized
-
-                        ? const CircularProgressIndicator(
-                            color: Colors.white,
-                          )
-
-                        : ClipRRect(
-
-                            borderRadius:
-                                BorderRadius.circular(8),
-
-                            child: AspectRatio(
-
-                              aspectRatio:
-                                  _controller.value.aspectRatio,
-
-                              child: cam.CameraPreview(
-                                _controller,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: bytes != null
+                            ? Image.memory(
+                                bytes,
+                                fit: BoxFit.cover,
+                              )
+                            : const Center(
+                                child: Icon(
+                                  Icons.image_outlined,
+                                  color: _inkMuted,
+                                ),
                               ),
-                            ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: GestureDetector(
+                        onTap: () => _removeAt(index),
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEF4444),
+                            shape: BoxShape.circle,
                           ),
-              ),
-            ),
-
-            // CAPTURE BUTTON
-            Padding(
-
-              padding: const EdgeInsets.all(20),
-
-              child: ElevatedButton.icon(
-
-                onPressed: _isInitialized && !_isCapturing
-                    ? _capturePhoto
-                    : null,
-
-                icon: _isCapturing
-
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
+                          child: const Icon(
+                            Icons.close,
+                            size: 14,
+                            color: Colors.white,
+                          ),
                         ),
-                      )
-
-                    : const Icon(Icons.camera_alt),
-
-                label: Text(
-                  _isCapturing
-                      ? 'Capturing...'
-                      : 'Capture Photo',
-                ),
-
-                style: ElevatedButton.styleFrom(
-
-                  backgroundColor: Colors.deepPurple,
-
-                  foregroundColor: Colors.white,
-
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 30,
-                    vertical: 14,
-                  ),
-                ),
-              ),
+                      ),
+                    ),
+                  ],
+                );
+              }),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

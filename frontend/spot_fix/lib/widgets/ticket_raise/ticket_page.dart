@@ -1,14 +1,15 @@
-import 'dart:convert';
+
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:image_picker/image_picker.dart' as picker;
+import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart' as picker;
 
-import '../../widgets/speech_to_text/speech_to_text.dart';
+import '../../service/attachment_upload_service.dart';
 import '../../widgets/image_picker/image_picker.dart';
+import '../../widgets/speech_to_text/speech_to_text.dart';
 
 class TicketPage extends StatefulWidget {
   const TicketPage({
@@ -38,6 +39,7 @@ class _TicketAttachment {
 
 class _TicketPageState extends State<TicketPage> {
   late final Dio _dio;
+  late final AttachmentUploadService _attachmentUploadService;
 
   final TextEditingController _descriptionController =
       TextEditingController();
@@ -46,7 +48,6 @@ class _TicketPageState extends State<TicketPage> {
       TextEditingController();
 
   final List<_TicketAttachment> _attachments = [];
-
   final List<_TicketAttachment> _imageAttachments = [];
 
   static const int _maxAttachments = 5;
@@ -60,7 +61,6 @@ class _TicketPageState extends State<TicketPage> {
 
   double? _latitude;
   double? _longitude;
-
   int? _locationId;
 
   List<_TicketAttachment> get _allAttachments => [
@@ -84,14 +84,13 @@ class _TicketPageState extends State<TicketPage> {
         },
       ),
     );
+
+    _attachmentUploadService = AttachmentUploadService(_dio);
   }
 
-  // =========================================================
-  // SPEECH TO TEXT CALLBACK
-  // =========================================================
-
-  // Your custom SpeechToTextCard sends recognized or typed
-  // text through this callback.
+  // --------------------------------------------------
+  // SPEECH TO TEXT
+  // --------------------------------------------------
 
   void _onSpeechRecognized(String recognizedText) {
     _descriptionController.value = TextEditingValue(
@@ -102,9 +101,9 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  // =========================================================
-  // IMAGE PICKER CALLBACK
-  // =========================================================
+  // --------------------------------------------------
+  // IMAGE PICKER
+  // --------------------------------------------------
 
   Future<void> _onImagesSelected(
     List<picker.XFile> images,
@@ -113,12 +112,22 @@ class _TicketPageState extends State<TicketPage> {
       final remaining =
           _maxAttachments - _attachments.length;
 
+      final available =
+          remaining - _imageAttachments.length;
+
+      if (available <= 0) {
+        _showMessage(
+          'Maximum $_maxAttachments attachments allowed.',
+        );
+        return;
+      }
+
       final selectedImages = <_TicketAttachment>[];
 
-      final allowedImages = images.take(remaining).toList();
+      final allowedImages = images.take(available).toList();
 
       for (final image in allowedImages) {
-        final bytes = await image.readAsBytes();
+        final Uint8List bytes = await image.readAsBytes();
 
         if (bytes.isEmpty) continue;
 
@@ -138,10 +147,9 @@ class _TicketPageState extends State<TicketPage> {
           ..addAll(selectedImages);
       });
 
-      if (images.length > remaining) {
+      if (images.length > available) {
         _showMessage(
-          'Maximum $_maxAttachments attachments allowed. '
-          'Only $remaining image(s) can be added.',
+          'Maximum $_maxAttachments attachments allowed.',
         );
       }
     } catch (error) {
@@ -153,9 +161,9 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  // =========================================================
-  // DOCUMENT PICKER
-  // =========================================================
+  // --------------------------------------------------
+  // FILE PICKER - FILE PICKER 13.x
+  // --------------------------------------------------
 
   Future<void> _selectAttachments() async {
     try {
@@ -163,10 +171,13 @@ class _TicketPageState extends State<TicketPage> {
           _maxAttachments - _allAttachments.length;
 
       if (remaining <= 0) {
-        _showMessage('Maximum 5 attachments allowed.');
+        _showMessage(
+          'Maximum $_maxAttachments attachments allowed.',
+        );
         return;
       }
 
+      // FilePicker 13.x API
       final List<PlatformFile> result =
           await FilePicker.pickFiles(
         type: FileType.any,
@@ -174,10 +185,18 @@ class _TicketPageState extends State<TicketPage> {
 
       if (result.isEmpty) return;
 
+      if (result.length > remaining) {
+        _showMessage(
+          'You can select only $remaining more attachment(s).',
+        );
+        return;
+      }
+
       final selectedFiles = <_TicketAttachment>[];
 
       for (final file in result) {
-        final bytes = await file.readAsBytes();
+        // Read file bytes
+        final Uint8List bytes = await file.readAsBytes();
 
         if (bytes.isEmpty) continue;
 
@@ -190,14 +209,8 @@ class _TicketPageState extends State<TicketPage> {
       }
 
       if (selectedFiles.isEmpty) {
-        _showMessage('Unable to read selected files.');
-        return;
-      }
-
-      if (_allAttachments.length + selectedFiles.length >
-          _maxAttachments) {
         _showMessage(
-          'You can select only $remaining more attachment(s).',
+          'Unable to read selected files.',
         );
         return;
       }
@@ -214,23 +227,27 @@ class _TicketPageState extends State<TicketPage> {
     } catch (error) {
       debugPrint('File selection error: $error');
 
-      _showMessage('Unable to select attachments.');
+      _showMessage(
+        'Unable to select attachments.',
+      );
     }
   }
 
-  // =========================================================
-  // REMOVE DOCUMENT
-  // =========================================================
+  // --------------------------------------------------
+  // REMOVE DOCUMENT ATTACHMENT
+  // --------------------------------------------------
 
   void _removeAttachment(int index) {
+    if (index < 0 || index >= _attachments.length) return;
+
     setState(() {
       _attachments.removeAt(index);
     });
   }
 
-  // =========================================================
-  // IMAGE FILE CHECK
-  // =========================================================
+  // --------------------------------------------------
+  // FILE TYPE
+  // --------------------------------------------------
 
   bool _isImageFile(String fileName) {
     final extension =
@@ -246,9 +263,47 @@ class _TicketPageState extends State<TicketPage> {
     ].contains(extension);
   }
 
-  // =========================================================
+  String _getMimeType(String fileName) {
+    final extension =
+        fileName.split('.').last.toLowerCase();
+
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+
+      case 'png':
+        return 'image/png';
+
+      case 'gif':
+        return 'image/gif';
+
+      case 'webp':
+        return 'image/webp';
+
+      case 'bmp':
+        return 'image/bmp';
+
+      case 'pdf':
+        return 'application/pdf';
+
+      case 'txt':
+        return 'text/plain';
+
+      case 'doc':
+        return 'application/msword';
+
+      case 'docx':
+        return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  // --------------------------------------------------
   // LOCATION SEARCH
-  // =========================================================
+  // --------------------------------------------------
 
   Future<void> _searchLocation() async {
     final query = _locationController.text.trim();
@@ -266,18 +321,18 @@ class _TicketPageState extends State<TicketPage> {
       _locationSearchResults = [];
     });
 
-    try {
-      final searchDio = Dio(
-        BaseOptions(
-          baseUrl: 'https://nominatim.openstreetmap.org',
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
-          headers: const {
-            'Accept': 'application/json',
-          },
-        ),
-      );
+    final searchDio = Dio(
+      BaseOptions(
+        baseUrl: 'https://nominatim.openstreetmap.org',
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        headers: const {
+          'Accept': 'application/json',
+        },
+      ),
+    );
 
+    try {
       final response = await searchDio.get(
         '/search',
         queryParameters: {
@@ -290,12 +345,21 @@ class _TicketPageState extends State<TicketPage> {
         },
       );
 
-      final results = (response.data as List)
-          .whereType<Map>()
-          .map(
-            (item) => Map<String, dynamic>.from(item),
-          )
-          .toList();
+      final responseData = response.data;
+
+      if (responseData is! List) {
+        throw const FormatException(
+          'Invalid location search response.',
+        );
+      }
+
+      final List<Map<String, dynamic>> results =
+          responseData
+              .whereType<Map>()
+              .map(
+                (item) => Map<String, dynamic>.from(item),
+              )
+              .toList();
 
       if (!mounted) return;
 
@@ -318,6 +382,8 @@ class _TicketPageState extends State<TicketPage> {
         );
       }
     } finally {
+      searchDio.close();
+
       if (mounted) {
         setState(() {
           _isSearchingLocation = false;
@@ -326,9 +392,9 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  // =========================================================
+  // --------------------------------------------------
   // SELECT SEARCHED LOCATION
-  // =========================================================
+  // --------------------------------------------------
 
   void _selectSearchedLocation(
     Map<String, dynamic> place,
@@ -370,9 +436,9 @@ class _TicketPageState extends State<TicketPage> {
     _showMessage('Location selected.');
   }
 
-  // =========================================================
-  // CURRENT LOCATION
-  // =========================================================
+  // --------------------------------------------------
+  // CURRENT GPS LOCATION
+  // --------------------------------------------------
 
   Future<void> _getCurrentLocation() async {
     try {
@@ -400,7 +466,9 @@ class _TicketPageState extends State<TicketPage> {
 
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        _showMessage('Location permission denied.');
+        _showMessage(
+          'Location permission denied.',
+        );
         return;
       }
 
@@ -423,7 +491,9 @@ class _TicketPageState extends State<TicketPage> {
         _locationId = null;
       });
 
-      _showMessage('Current location received.');
+      _showMessage(
+        'Current location received.',
+      );
     } catch (error) {
       debugPrint('Location error: $error');
 
@@ -439,9 +509,9 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  // =========================================================
+  // --------------------------------------------------
   // SAVE LOCATION
-  // =========================================================
+  // --------------------------------------------------
 
   Future<int?> _saveLocation() async {
     try {
@@ -453,7 +523,9 @@ class _TicketPageState extends State<TicketPage> {
           _locationController.text.trim();
 
       if (address.isEmpty) {
-        _showMessage('Please enter a location.');
+        _showMessage(
+          'Please enter a location.',
+        );
         return null;
       }
 
@@ -489,15 +561,17 @@ class _TicketPageState extends State<TicketPage> {
     } catch (error) {
       debugPrint('Save location error: $error');
 
-      _showMessage('Unable to save location.');
+      _showMessage(
+        'Unable to save location.',
+      );
 
       return null;
     }
   }
 
-  // =========================================================
+  // --------------------------------------------------
   // EXTRACT ID
-  // =========================================================
+  // --------------------------------------------------
 
   int? _extractId(dynamic data) {
     if (data is Map) {
@@ -517,9 +591,9 @@ class _TicketPageState extends State<TicketPage> {
     return null;
   }
 
-  // =========================================================
-  // VALIDATE TICKET
-  // =========================================================
+  // --------------------------------------------------
+  // VALIDATE DESCRIPTION
+  // --------------------------------------------------
 
   bool _validateTicketContent() {
     final description =
@@ -549,9 +623,9 @@ class _TicketPageState extends State<TicketPage> {
     return true;
   }
 
-  // =========================================================
+  // --------------------------------------------------
   // CREATE TICKET
-  // =========================================================
+  // --------------------------------------------------
 
   Future<int?> _createTicket(int locationId) async {
     try {
@@ -564,20 +638,27 @@ class _TicketPageState extends State<TicketPage> {
           'title': description.length > 50
               ? description.substring(0, 50)
               : description,
+
           'description': description,
+
           'location': {
             'id': locationId,
           },
+
           'status': 'OPEN',
           'priority': 'MEDIUM',
           'visibility': 'PUBLIC',
           'category': 'OTHER',
+
           'createdDate':
               DateTime.now().toUtc().toIso8601String(),
+
           'deleted': false,
+
           'reportedBy': {
             'id': 1,
           },
+
           'ward': {
             'id': 1,
           },
@@ -600,112 +681,47 @@ class _TicketPageState extends State<TicketPage> {
     } catch (error) {
       debugPrint('Create ticket error: $error');
 
-      _showMessage('Unable to create ticket.');
+      _showMessage(
+        'Unable to create ticket.',
+      );
 
       return null;
     }
   }
 
-  // =========================================================
-  // MIME TYPE
-  // =========================================================
-
-  String _getMimeType(String fileName) {
-    final extension =
-        fileName.split('.').last.toLowerCase();
-
-    switch (extension) {
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg';
-
-      case 'png':
-        return 'image/png';
-
-      case 'gif':
-        return 'image/gif';
-
-      case 'webp':
-        return 'image/webp';
-
-      case 'bmp':
-        return 'image/bmp';
-
-      case 'pdf':
-        return 'application/pdf';
-
-      case 'txt':
-        return 'text/plain';
-
-      case 'doc':
-        return 'application/msword';
-
-      case 'docx':
-        return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-      default:
-        return 'application/octet-stream';
-    }
-  }
-
-  // =========================================================
+  // --------------------------------------------------
   // UPLOAD ATTACHMENTS
-  // =========================================================
+  // --------------------------------------------------
 
   Future<bool> _uploadAttachments(int ticketId) async {
-    bool allUploaded = true;
+    final inputs = _allAttachments
+        .map(
+          (attachment) => TicketAttachmentInput(
+            fileName: attachment.fileName,
+            bytes: attachment.bytes,
+            mimeType: _getMimeType(
+              attachment.fileName,
+            ),
+            isImage: _isImageFile(
+              attachment.fileName,
+            ),
+          ),
+        )
+        .toList();
 
-    for (final attachment in _allAttachments) {
-      try {
-        final mimeType =
-            _getMimeType(attachment.fileName);
+    final result =
+        await _attachmentUploadService.uploadTicketAttachments(
+      ticketId: ticketId,
+      attachments: inputs,
+      uploadedByUserId: 1,
+    );
 
-        final isImage =
-            _isImageFile(attachment.fileName);
-
-        final base64File =
-            base64Encode(attachment.bytes);
-
-        await _dio.post(
-          '/api/attachments',
-          data: {
-            'attachmentType':
-                isImage ? 'IMAGE' : 'DOCUMENT',
-            'fileName': attachment.fileName,
-            'file': base64File,
-            'filePath': attachment.fileName,
-            'fileType': mimeType,
-            'fileSize': attachment.fileSize,
-            'ticket': {
-              'id': ticketId,
-            },
-            'uploadedBy': {
-              'id': 1,
-            },
-            'uploadedDate':
-                DateTime.now().toUtc().toIso8601String(),
-          },
-        );
-
-        debugPrint(
-          'Uploaded attachment: ${attachment.fileName}',
-        );
-      } catch (error) {
-        allUploaded = false;
-
-        debugPrint(
-          'Attachment upload failed: '
-          '${attachment.fileName} - $error',
-        );
-      }
-    }
-
-    return allUploaded;
+    return result.allUploaded;
   }
 
-  // =========================================================
-  // CREATE TICKET + ATTACHMENTS
-  // =========================================================
+  // --------------------------------------------------
+  // CREATE TICKET AND UPLOAD FILES
+  // --------------------------------------------------
 
   Future<void> _ticketAndAttachmentsCreation() async {
     if (_isLoading) return;
@@ -724,21 +740,17 @@ class _TicketPageState extends State<TicketPage> {
     });
 
     try {
-      // Step 1: Save location.
-
+      // Step 1: Save location
       final locationId = await _saveLocation();
 
       if (locationId == null) return;
 
-      // Step 2: Create ticket.
-
-      final ticketId =
-          await _createTicket(locationId);
+      // Step 2: Create ticket
+      final ticketId = await _createTicket(locationId);
 
       if (ticketId == null) return;
 
-      // Step 3: Upload attachments.
-
+      // Step 3: Upload attachments
       bool attachmentsUploaded = true;
 
       if (_allAttachments.isNotEmpty) {
@@ -758,8 +770,7 @@ class _TicketPageState extends State<TicketPage> {
         );
       }
 
-      // Step 4: Clear form.
-
+      // Step 4: Clear form
       setState(() {
         _descriptionController.clear();
         _locationController.clear();
@@ -791,9 +802,9 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  // =========================================================
-  // MESSAGE
-  // =========================================================
+  // --------------------------------------------------
+  // SNACKBAR
+  // --------------------------------------------------
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -808,9 +819,9 @@ class _TicketPageState extends State<TicketPage> {
       );
   }
 
-  // =========================================================
-  // DOCUMENT PREVIEW
-  // =========================================================
+  // --------------------------------------------------
+  // DOCUMENT ATTACHMENT PREVIEW
+  // --------------------------------------------------
 
   Widget _buildAttachmentPreview() {
     if (_attachments.isEmpty) {
@@ -823,7 +834,8 @@ class _TicketPageState extends State<TicketPage> {
       children: List.generate(
         _attachments.length,
         (index) {
-          final attachment = _attachments[index];
+          final attachment =
+              _attachments[index];
 
           return Stack(
             children: [
@@ -842,7 +854,8 @@ class _TicketPageState extends State<TicketPage> {
                       BorderRadius.circular(10),
                   child: Container(
                     color: Colors.grey.shade100,
-                    padding: const EdgeInsets.all(8),
+                    padding:
+                        const EdgeInsets.all(8),
                     child: Column(
                       mainAxisAlignment:
                           MainAxisAlignment.center,
@@ -856,7 +869,8 @@ class _TicketPageState extends State<TicketPage> {
                         Text(
                           attachment.fileName,
                           maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          overflow:
+                              TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 10,
@@ -875,11 +889,13 @@ class _TicketPageState extends State<TicketPage> {
                   onTap: () =>
                       _removeAttachment(index),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration:
+                        const BoxDecoration(
                       color: Colors.red,
                       shape: BoxShape.circle,
                     ),
-                    padding: const EdgeInsets.all(4),
+                    padding:
+                        const EdgeInsets.all(4),
                     child: const Icon(
                       Icons.close,
                       size: 16,
@@ -895,9 +911,9 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  // =========================================================
-  // BUILD
-  // =========================================================
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -916,11 +932,6 @@ class _TicketPageState extends State<TicketPage> {
                 CrossAxisAlignment.start,
 
             children: [
-
-              // =============================================
-              // DESCRIPTION - CUSTOM SPEECH WIDGET ONLY
-              // =============================================
-
               const Text(
                 'Describe your issue',
                 style: TextStyle(
@@ -937,10 +948,6 @@ class _TicketPageState extends State<TicketPage> {
 
               const SizedBox(height: 25),
 
-              // =============================================
-              // LOCATION
-              // =============================================
-
               const Text(
                 'Select Location',
                 style: TextStyle(
@@ -953,8 +960,11 @@ class _TicketPageState extends State<TicketPage> {
 
               TextField(
                 controller: _locationController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _searchLocation(),
+                textInputAction:
+                    TextInputAction.search,
+
+                onSubmitted: (_) =>
+                    _searchLocation(),
 
                 decoration: InputDecoration(
                   hintText:
@@ -983,6 +993,7 @@ class _TicketPageState extends State<TicketPage> {
 
               SizedBox(
                 width: double.infinity,
+
                 child: OutlinedButton.icon(
                   onPressed: _isSearchingLocation
                       ? null
@@ -1011,9 +1022,12 @@ class _TicketPageState extends State<TicketPage> {
                 Container(
                   margin:
                       const EdgeInsets.only(top: 8),
-                  constraints: const BoxConstraints(
+
+                  constraints:
+                      const BoxConstraints(
                     maxHeight: 240,
                   ),
+
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: Colors.grey.shade300,
@@ -1024,6 +1038,7 @@ class _TicketPageState extends State<TicketPage> {
 
                   child: ListView.separated(
                     shrinkWrap: true,
+
                     itemCount:
                         _locationSearchResults.length,
 
@@ -1036,9 +1051,11 @@ class _TicketPageState extends State<TicketPage> {
 
                       return ListTile(
                         dense: true,
+
                         leading: const Icon(
                           Icons.place_outlined,
                         ),
+
                         title: Text(
                           place['display_name']
                                   ?.toString() ??
@@ -1047,6 +1064,7 @@ class _TicketPageState extends State<TicketPage> {
                           overflow:
                               TextOverflow.ellipsis,
                         ),
+
                         onTap: () =>
                             _selectSearchedLocation(
                           place,
@@ -1061,6 +1079,7 @@ class _TicketPageState extends State<TicketPage> {
                 Padding(
                   padding:
                       const EdgeInsets.only(top: 8),
+
                   child: Text(
                     'No results. Try a nearby area or a more specific place name.',
                     style: TextStyle(
@@ -1074,6 +1093,7 @@ class _TicketPageState extends State<TicketPage> {
 
               SizedBox(
                 width: double.infinity,
+
                 child: OutlinedButton.icon(
                   onPressed: _isGettingLocation
                       ? null
@@ -1088,7 +1108,9 @@ class _TicketPageState extends State<TicketPage> {
                             strokeWidth: 2,
                           ),
                         )
-                      : const Icon(Icons.my_location),
+                      : const Icon(
+                          Icons.my_location,
+                        ),
 
                   label: const Text(
                     'Use Current Location',
@@ -1101,6 +1123,7 @@ class _TicketPageState extends State<TicketPage> {
                 Padding(
                   padding:
                       const EdgeInsets.only(top: 8),
+
                   child: Text(
                     'Latitude: $_latitude\nLongitude: $_longitude',
                     style: const TextStyle(
@@ -1111,10 +1134,6 @@ class _TicketPageState extends State<TicketPage> {
                 ),
 
               const SizedBox(height: 25),
-
-              // =============================================
-              // ATTACHMENTS
-              // =============================================
 
               const Text(
                 'Attachments',
@@ -1129,6 +1148,7 @@ class _TicketPageState extends State<TicketPage> {
               Text(
                 'You can add up to $_maxAttachments files. '
                 'Selected: ${_allAttachments.length}/$_maxAttachments',
+
                 style: TextStyle(
                   color: Colors.grey.shade600,
                   fontSize: 13,
@@ -1137,18 +1157,16 @@ class _TicketPageState extends State<TicketPage> {
 
               const SizedBox(height: 12),
 
-              // CUSTOM IMAGE PICKER WIDGET
-
               ImagePickerCard(
                 onImagesSelected: _onImagesSelected,
+                maxImages: _maxAttachments,
               ),
 
               const SizedBox(height: 15),
 
-              // DOCUMENT PICKER
-
               SizedBox(
                 width: double.infinity,
+
                 child: OutlinedButton.icon(
                   onPressed:
                       _allAttachments.length >=
@@ -1156,7 +1174,9 @@ class _TicketPageState extends State<TicketPage> {
                           ? null
                           : _selectAttachments,
 
-                  icon: const Icon(Icons.attach_file),
+                  icon: const Icon(
+                    Icons.attach_file,
+                  ),
 
                   label: const Text(
                     'Choose Documents',
@@ -1166,15 +1186,9 @@ class _TicketPageState extends State<TicketPage> {
 
               const SizedBox(height: 15),
 
-              // DOCUMENT PREVIEW
-
               _buildAttachmentPreview(),
 
               const SizedBox(height: 30),
-
-              // =============================================
-              // SUBMIT TICKET
-              // =============================================
 
               SizedBox(
                 width: double.infinity,
@@ -1188,7 +1202,8 @@ class _TicketPageState extends State<TicketPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
+                    shape:
+                        RoundedRectangleBorder(
                       borderRadius:
                           BorderRadius.circular(12),
                     ),
@@ -1220,14 +1235,16 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  // =========================================================
+  // --------------------------------------------------
   // DISPOSE
-  // =========================================================
+  // --------------------------------------------------
 
   @override
   void dispose() {
     _descriptionController.dispose();
     _locationController.dispose();
+
+    _dio.close();
 
     super.dispose();
   }
