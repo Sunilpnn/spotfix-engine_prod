@@ -9,11 +9,13 @@ part of 'jwt_token.dart';
 class _$JWTToken extends JWTToken {
   @override
   final String? idToken;
+  @override
+  final String? refreshToken;
 
   factory _$JWTToken([void Function(JWTTokenBuilder)? updates]) =>
       (JWTTokenBuilder()..update(updates))._build();
 
-  _$JWTToken._({this.idToken}) : super._();
+  _$JWTToken._({this.idToken, this.refreshToken}) : super._();
   @override
   JWTToken rebuild(void Function(JWTTokenBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -24,20 +26,25 @@ class _$JWTToken extends JWTToken {
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is JWTToken && idToken == other.idToken;
+    return other is JWTToken &&
+        idToken == other.idToken &&
+        refreshToken == other.refreshToken;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, idToken.hashCode);
+    _$hash = $jc(_$hash, refreshToken.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(r'JWTToken')..add('idToken', idToken))
+    return (newBuiltValueToStringHelper(r'JWTToken')
+          ..add('idToken', idToken)
+          ..add('refreshToken', refreshToken))
         .toString();
   }
 }
@@ -49,6 +56,10 @@ class JWTTokenBuilder implements Builder<JWTToken, JWTTokenBuilder> {
   String? get idToken => _$this._idToken;
   set idToken(String? idToken) => _$this._idToken = idToken;
 
+  String? _refreshToken;
+  String? get refreshToken => _$this._refreshToken;
+  set refreshToken(String? refreshToken) => _$this._refreshToken = refreshToken;
+
   JWTTokenBuilder() {
     JWTToken._defaults(this);
   }
@@ -57,6 +68,7 @@ class JWTTokenBuilder implements Builder<JWTToken, JWTTokenBuilder> {
     final $v = _$v;
     if ($v != null) {
       _idToken = $v.idToken;
+      _refreshToken = $v.refreshToken;
       _$v = null;
     }
     return this;
@@ -79,6 +91,7 @@ class JWTTokenBuilder implements Builder<JWTToken, JWTTokenBuilder> {
     final _$result = _$v ??
         _$JWTToken._(
           idToken: idToken,
+          refreshToken: refreshToken,
         );
     replace(_$result);
     return _$result;

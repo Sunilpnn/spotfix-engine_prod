@@ -31,6 +31,7 @@ import 'package:openapi/src/model/milestone_audit_dto.dart';
 import 'package:openapi/src/model/password_change_dto.dart';
 import 'package:openapi/src/model/point_transaction_dto.dart';
 import 'package:openapi/src/model/proxy_delegation_dto.dart';
+import 'package:openapi/src/model/refresh_token_vm.dart';
 import 'package:openapi/src/model/ticket_dto.dart';
 import 'package:openapi/src/model/ticket_status_history_dto.dart';
 import 'package:openapi/src/model/ticket_vote_dto.dart';
@@ -67,6 +68,7 @@ part 'serializers.g.dart';
   PasswordChangeDTO,
   PointTransactionDTO,
   ProxyDelegationDTO,
+  RefreshTokenVM,
   TicketDTO,
   TicketStatusHistoryDTO,
   TicketVoteDTO,
