@@ -20,6 +20,7 @@ import 'package:openapi/src/model/authority.dart';
 import 'package:openapi/src/model/budget_ledger_dto.dart';
 import 'package:openapi/src/model/comment_dto.dart';
 import 'package:openapi/src/model/department_dto.dart';
+import 'package:openapi/src/model/google_login_vm.dart';
 import 'package:openapi/src/model/grama_panchayat_dto.dart';
 import 'package:openapi/src/model/jwt_token.dart';
 import 'package:openapi/src/model/key_and_password_vm.dart';
@@ -55,6 +56,7 @@ part 'serializers.g.dart';
   BudgetLedgerDTO,
   CommentDTO,
   DepartmentDTO,
+  GoogleLoginVM,
   GramaPanchayatDTO,
   JWTToken,
   KeyAndPasswordVM,

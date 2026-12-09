@@ -44,6 +44,7 @@ export 'package:openapi/src/model/authority.dart';
 export 'package:openapi/src/model/budget_ledger_dto.dart';
 export 'package:openapi/src/model/comment_dto.dart';
 export 'package:openapi/src/model/department_dto.dart';
+export 'package:openapi/src/model/google_login_vm.dart';
 export 'package:openapi/src/model/grama_panchayat_dto.dart';
 export 'package:openapi/src/model/jwt_token.dart';
 export 'package:openapi/src/model/key_and_password_vm.dart';

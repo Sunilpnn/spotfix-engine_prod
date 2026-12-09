@@ -14,6 +14,7 @@ doc/CommentDTO.md
 doc/CommentResourceApi.md
 doc/DepartmentDTO.md
 doc/DepartmentResourceApi.md
+doc/GoogleLoginVM.md
 doc/GramaPanchayatDTO.md
 doc/GramaPanchayatResourceApi.md
 doc/JWTToken.md
@@ -102,6 +103,7 @@ lib/src/model/budget_ledger_dto.dart
 lib/src/model/comment_dto.dart
 lib/src/model/date.dart
 lib/src/model/department_dto.dart
+lib/src/model/google_login_vm.dart
 lib/src/model/grama_panchayat_dto.dart
 lib/src/model/jwt_token.dart
 lib/src/model/key_and_password_vm.dart
