@@ -18,13 +18,11 @@ dependencies:
     path: ./generated_api
   http: ^1.6.0
   image_picker: ^1.2.4
-  speech_to_text: ^7.5.0
   file_picker: ^13.4.1
   geolocator: ^14.1.2
   camera: ^0.12.2
-  flutter_whisper_ggml: ^0.2.0
-  record: ^7.2.0
-  path_provider: ^2.1.6
+  dio: ^5.11.1
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:
