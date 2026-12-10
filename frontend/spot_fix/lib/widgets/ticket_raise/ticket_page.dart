@@ -1,9 +1,11 @@
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart' as picker;
 
@@ -57,6 +59,7 @@ class _TicketPageState extends State<TicketPage> {
   bool _isSearchingLocation = false;
   bool _hasSearchedLocation = false;
 
+  // FIX 1: Correct generic List declaration.
   List<Map<String, dynamic>> _locationSearchResults = [];
 
   double? _latitude;
@@ -72,9 +75,14 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
 
+    final resolvedBaseUrl =
+        widget.baseUrl ?? 'http://10.90.216.143:8081';
+
+    debugPrint('[TICKET INIT] Base URL: $resolvedBaseUrl');
+
     _dio = Dio(
       BaseOptions(
-        baseUrl: widget.baseUrl ?? 'http://localhost:8081',
+        baseUrl: resolvedBaseUrl,
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         headers: {
@@ -152,8 +160,9 @@ class _TicketPageState extends State<TicketPage> {
           'Maximum $_maxAttachments attachments allowed.',
         );
       }
-    } catch (error) {
-      debugPrint('Image processing error: $error');
+    } catch (error, stackTrace) {
+      debugPrint('[IMAGE PROCESSING ERROR] $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Unable to process selected images.',
@@ -162,7 +171,7 @@ class _TicketPageState extends State<TicketPage> {
   }
 
   // --------------------------------------------------
-  // FILE PICKER - FILE PICKER 13.x
+  // FILE PICKER
   // --------------------------------------------------
 
   Future<void> _selectAttachments() async {
@@ -177,7 +186,6 @@ class _TicketPageState extends State<TicketPage> {
         return;
       }
 
-      // FilePicker 13.x API
       final List<PlatformFile> result =
           await FilePicker.pickFiles(
         type: FileType.any,
@@ -195,7 +203,6 @@ class _TicketPageState extends State<TicketPage> {
       final selectedFiles = <_TicketAttachment>[];
 
       for (final file in result) {
-        // Read file bytes
         final Uint8List bytes = await file.readAsBytes();
 
         if (bytes.isEmpty) continue;
@@ -224,8 +231,9 @@ class _TicketPageState extends State<TicketPage> {
       _showMessage(
         '${selectedFiles.length} document(s) selected.',
       );
-    } catch (error) {
-      debugPrint('File selection error: $error');
+    } catch (error, stackTrace) {
+      debugPrint('[FILE SELECTION ERROR] $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Unable to select attachments.',
@@ -315,6 +323,8 @@ class _TicketPageState extends State<TicketPage> {
       return;
     }
 
+    if (_isSearchingLocation) return;
+
     setState(() {
       _isSearchingLocation = true;
       _hasSearchedLocation = false;
@@ -328,11 +338,17 @@ class _TicketPageState extends State<TicketPage> {
         receiveTimeout: const Duration(seconds: 15),
         headers: const {
           'Accept': 'application/json',
+          'User-Agent':
+              'SpotFixFlutterApp/1.0 (com.example.spot_fix)',
         },
       ),
     );
 
     try {
+      debugPrint(
+        '========== TICKET LOCATION SEARCH START ==========',
+      );
+
       final response = await searchDio.get(
         '/search',
         queryParameters: {
@@ -345,6 +361,8 @@ class _TicketPageState extends State<TicketPage> {
         },
       );
 
+      debugPrint('Search status: ${response.statusCode}');
+
       final responseData = response.data;
 
       if (responseData is! List) {
@@ -353,6 +371,7 @@ class _TicketPageState extends State<TicketPage> {
         );
       }
 
+      // FIX 2: Correct generic List declaration.
       final List<Map<String, dynamic>> results =
           responseData
               .whereType<Map>()
@@ -368,13 +387,34 @@ class _TicketPageState extends State<TicketPage> {
         _hasSearchedLocation = true;
       });
 
+      debugPrint('Location results: ${results.length}');
+
       if (results.isEmpty) {
         _showMessage(
           'No matching locations found. Try another search.',
         );
       }
-    } catch (error) {
-      debugPrint('Location search error: $error');
+    } on DioException catch (e, stackTrace) {
+      debugPrint(
+        '========== MANUAL LOCATION API ERROR ==========',
+      );
+      debugPrint('Dio type: ${e.type}');
+      debugPrint('Message: ${e.message}');
+      debugPrint('URL: ${e.requestOptions.uri}');
+      debugPrint('HTTP Status: ${e.response?.statusCode}');
+      debugPrint('Response: ${e.response?.data}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (mounted) {
+        _showMessage(
+          'Location API failed: ${e.message}',
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('[MANUAL LOCATION UNKNOWN ERROR]');
+      debugPrint('Type: ${error.runtimeType}');
+      debugPrint('Error: $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       if (mounted) {
         _showMessage(
@@ -389,6 +429,10 @@ class _TicketPageState extends State<TicketPage> {
           _isSearchingLocation = false;
         });
       }
+
+      debugPrint(
+        '========== TICKET LOCATION SEARCH END ==========',
+      );
     }
   }
 
@@ -441,43 +485,86 @@ class _TicketPageState extends State<TicketPage> {
   // --------------------------------------------------
 
   Future<void> _getCurrentLocation() async {
+    if (_isGettingLocation) return;
+
+    debugPrint('');
+    debugPrint('========== GPS DEBUG START ==========');
+
     try {
       setState(() {
         _isGettingLocation = true;
       });
 
+      debugPrint('[GPS 1] Checking location service...');
+
       final serviceEnabled =
           await Geolocator.isLocationServiceEnabled();
 
+      debugPrint('[GPS 1] Service enabled: $serviceEnabled');
+
       if (!serviceEnabled) {
+        debugPrint('[GPS ERROR] Mobile GPS is disabled.');
+
         _showMessage(
-          'Please enable location services.',
+          'Please enable GPS on your mobile.',
         );
+
+        await Geolocator.openLocationSettings();
         return;
       }
+
+      debugPrint('[GPS 2] Checking permission...');
 
       LocationPermission permission =
           await Geolocator.checkPermission();
 
+      debugPrint('[GPS 2] Permission: $permission');
+
       if (permission == LocationPermission.denied) {
+        debugPrint('[GPS 3] Requesting location permission...');
+
         permission =
             await Geolocator.requestPermission();
+
+        debugPrint('[GPS 3] Permission result: $permission');
       }
 
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.deniedForever) {
+        debugPrint('[GPS ERROR] Permission permanently denied.');
+
+        _showMessage(
+          'Location permission permanently denied. Enable it in App Settings.',
+        );
+
+        await Geolocator.openAppSettings();
+        return;
+      }
+
+      if (permission == LocationPermission.denied) {
+        debugPrint('[GPS ERROR] User denied location permission.');
+
         _showMessage(
           'Location permission denied.',
         );
+
         return;
       }
+
+      debugPrint('[GPS 4] Requesting current position...');
 
       final position =
           await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
         ),
       );
+
+      debugPrint('[GPS SUCCESS] Position received.');
+      debugPrint('Latitude: ${position.latitude}');
+      debugPrint('Longitude: ${position.longitude}');
+      debugPrint('Accuracy: ${position.accuracy} meters');
+      debugPrint('Timestamp: ${position.timestamp}');
 
       if (!mounted) return;
 
@@ -489,13 +576,46 @@ class _TicketPageState extends State<TicketPage> {
             '${position.latitude}, ${position.longitude}';
 
         _locationId = null;
+
+        _locationSearchResults = [];
+        _hasSearchedLocation = false;
       });
 
       _showMessage(
         'Current location received.',
       );
-    } catch (error) {
-      debugPrint('Location error: $error');
+
+      debugPrint('========== GPS DEBUG SUCCESS ==========');
+    } on TimeoutException catch (e, stackTrace) {
+      debugPrint('[GPS TIMEOUT] $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage(
+        'GPS timed out. Check your GPS signal and try again.',
+      );
+    } on LocationServiceDisabledException catch (e, stackTrace) {
+      debugPrint('[GPS SERVICE ERROR] $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage('Location service is disabled.');
+    } on PermissionDeniedException catch (e, stackTrace) {
+      debugPrint('[GPS PERMISSION ERROR] $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage('Location permission was denied.');
+    } on PlatformException catch (e, stackTrace) {
+      debugPrint('[ANDROID PLATFORM ERROR]');
+      debugPrint('Code: ${e.code}');
+      debugPrint('Message: ${e.message}');
+      debugPrint('Details: ${e.details}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage('Android location error: ${e.code}');
+    } catch (error, stackTrace) {
+      debugPrint('[GPS UNKNOWN ERROR]');
+      debugPrint('Type: ${error.runtimeType}');
+      debugPrint('Error: $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Unable to get current location.',
@@ -506,6 +626,8 @@ class _TicketPageState extends State<TicketPage> {
           _isGettingLocation = false;
         });
       }
+
+      debugPrint('========== GPS DEBUG END ==========');
     }
   }
 
@@ -514,8 +636,14 @@ class _TicketPageState extends State<TicketPage> {
   // --------------------------------------------------
 
   Future<int?> _saveLocation() async {
+    debugPrint('========== SAVE LOCATION START ==========');
+
     try {
       if (_locationId != null) {
+        debugPrint(
+          '[SAVE LOCATION] Reusing cached _locationId: $_locationId',
+        );
+
         return _locationId;
       }
 
@@ -523,29 +651,43 @@ class _TicketPageState extends State<TicketPage> {
           _locationController.text.trim();
 
       if (address.isEmpty) {
+        debugPrint('[SAVE LOCATION ERROR] Address is empty.');
+
         _showMessage(
           'Please enter a location.',
         );
+
         return null;
       }
 
+      final payload = {
+        'addressText': address,
+        'latitude': _latitude,
+        'longitude': _longitude,
+        'ward': {
+          'id': 1,
+        },
+      };
+
+      debugPrint(
+        '[SAVE LOCATION] POST ${_dio.options.baseUrl}/api/locations',
+      );
+
+      debugPrint('[SAVE LOCATION] Payload: $payload');
+
       final response = await _dio.post(
         '/api/locations',
-        data: {
-          'addressText': address,
-          'latitude': _latitude,
-          'longitude': _longitude,
-          'ward': {
-            'id': 1,
-          },
-        },
+        data: payload,
       );
+
+      debugPrint('[SAVE LOCATION] Status: ${response.statusCode}');
+      debugPrint('[SAVE LOCATION] Response: ${response.data}');
 
       final id = _extractId(response.data);
 
       if (id == null) {
         debugPrint(
-          'Location response: ${response.data}',
+          '[SAVE LOCATION ERROR] ID not found: ${response.data}',
         );
 
         _showMessage(
@@ -557,15 +699,38 @@ class _TicketPageState extends State<TicketPage> {
 
       _locationId = id;
 
+      debugPrint(
+        '[SAVE LOCATION SUCCESS] Saved _locationId: $_locationId',
+      );
+
       return id;
-    } catch (error) {
-      debugPrint('Save location error: $error');
+    } on DioException catch (e, stackTrace) {
+      debugPrint('[SAVE LOCATION DIO ERROR]');
+      debugPrint('Type: ${e.type}');
+      debugPrint('Message: ${e.message}');
+      debugPrint('URL: ${e.requestOptions.uri}');
+      debugPrint('HTTP Status: ${e.response?.statusCode}');
+      debugPrint('Response: ${e.response?.data}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage(
+        'Unable to save location: ${e.message}',
+      );
+
+      return null;
+    } catch (error, stackTrace) {
+      debugPrint('[SAVE LOCATION UNKNOWN ERROR]');
+      debugPrint('Type: ${error.runtimeType}');
+      debugPrint('Error: $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Unable to save location.',
       );
 
       return null;
+    } finally {
+      debugPrint('========== SAVE LOCATION END ==========');
     }
   }
 
@@ -599,10 +764,15 @@ class _TicketPageState extends State<TicketPage> {
     final description =
         _descriptionController.text.trim();
 
+    debugPrint(
+      '[VALIDATE] Description length: ${description.length}',
+    );
+
     if (description.isEmpty) {
       _showMessage(
         'Please enter a ticket description.',
       );
+
       return false;
     }
 
@@ -610,6 +780,7 @@ class _TicketPageState extends State<TicketPage> {
       _showMessage(
         'Description must contain at least 10 characters.',
       );
+
       return false;
     }
 
@@ -617,6 +788,7 @@ class _TicketPageState extends State<TicketPage> {
       _showMessage(
         'Description cannot exceed 2000 characters.',
       );
+
       return false;
     }
 
@@ -665,11 +837,14 @@ class _TicketPageState extends State<TicketPage> {
         },
       );
 
+      debugPrint('[CREATE TICKET] Status: ${response.statusCode}');
+      debugPrint('[CREATE TICKET] Response: ${response.data}');
+
       final id = _extractId(response.data);
 
       if (id == null) {
         debugPrint(
-          'Ticket response: ${response.data}',
+          '[CREATE TICKET ERROR] Ticket ID missing.',
         );
 
         _showMessage(
@@ -678,8 +853,23 @@ class _TicketPageState extends State<TicketPage> {
       }
 
       return id;
-    } catch (error) {
-      debugPrint('Create ticket error: $error');
+    } on DioException catch (e, stackTrace) {
+      debugPrint('[CREATE TICKET DIO ERROR]');
+      debugPrint('Type: ${e.type}');
+      debugPrint('Message: ${e.message}');
+      debugPrint('URL: ${e.requestOptions.uri}');
+      debugPrint('HTTP Status: ${e.response?.statusCode}');
+      debugPrint('Response: ${e.response?.data}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage(
+        'Unable to create ticket: ${e.message}',
+      );
+
+      return null;
+    } catch (error, stackTrace) {
+      debugPrint('[CREATE TICKET UNKNOWN ERROR] $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Unable to create ticket.',
@@ -724,14 +914,25 @@ class _TicketPageState extends State<TicketPage> {
   // --------------------------------------------------
 
   Future<void> _ticketAndAttachmentsCreation() async {
+    debugPrint('========== SUBMIT TICKET START ==========');
+
+    debugPrint(
+      '[SUBMIT] lat=$_latitude, lng=$_longitude, '
+      'locationId=$_locationId, '
+      'address="${_locationController.text.trim()}"',
+    );
+
     if (_isLoading) return;
 
     if (!_validateTicketContent()) return;
 
     if (_locationController.text.trim().isEmpty) {
+      debugPrint('[SUBMIT BLOCKED] Location text is empty.');
+
       _showMessage(
         'Please select or enter a location.',
       );
+
       return;
     }
 
@@ -740,22 +941,39 @@ class _TicketPageState extends State<TicketPage> {
     });
 
     try {
-      // Step 1: Save location
+      // STEP 1: SAVE LOCATION
+
+      debugPrint('[SUBMIT STEP 1] Saving location...');
+
       final locationId = await _saveLocation();
 
       if (locationId == null) return;
 
-      // Step 2: Create ticket
+      debugPrint('[SUBMIT STEP 1 SUCCESS] Location ID: $locationId');
+
+      // STEP 2: CREATE TICKET
+
+      debugPrint('[SUBMIT STEP 2] Creating ticket...');
+
       final ticketId = await _createTicket(locationId);
 
       if (ticketId == null) return;
 
-      // Step 3: Upload attachments
+      debugPrint('[SUBMIT STEP 2 SUCCESS] Ticket ID: $ticketId');
+
+      // STEP 3: UPLOAD ATTACHMENTS
+
       bool attachmentsUploaded = true;
 
       if (_allAttachments.isNotEmpty) {
+        debugPrint('[SUBMIT STEP 3] Uploading attachments...');
+
         attachmentsUploaded =
             await _uploadAttachments(ticketId);
+
+        debugPrint(
+          '[SUBMIT STEP 3] Upload success: $attachmentsUploaded',
+        );
       }
 
       if (!mounted) return;
@@ -770,7 +988,8 @@ class _TicketPageState extends State<TicketPage> {
         );
       }
 
-      // Step 4: Clear form
+      // STEP 4: CLEAR FORM
+
       setState(() {
         _descriptionController.clear();
         _locationController.clear();
@@ -785,10 +1004,9 @@ class _TicketPageState extends State<TicketPage> {
         _locationSearchResults = [];
         _hasSearchedLocation = false;
       });
-    } catch (error) {
-      debugPrint(
-        'Ticket creation error: $error',
-      );
+    } catch (error, stackTrace) {
+      debugPrint('[TICKET CREATION UNKNOWN ERROR] $error');
+      debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
         'Something went wrong while creating the ticket.',
@@ -799,6 +1017,8 @@ class _TicketPageState extends State<TicketPage> {
           _isLoading = false;
         });
       }
+
+      debugPrint('========== SUBMIT TICKET END ==========');
     }
   }
 
@@ -834,8 +1054,7 @@ class _TicketPageState extends State<TicketPage> {
       children: List.generate(
         _attachments.length,
         (index) {
-          final attachment =
-              _attachments[index];
+          final attachment = _attachments[index];
 
           return Stack(
             children: [
@@ -843,22 +1062,18 @@ class _TicketPageState extends State<TicketPage> {
                 width: 100,
                 height: 100,
                 decoration: BoxDecoration(
-                  borderRadius:
-                      BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: Colors.grey.shade300,
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius:
-                      BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10),
                   child: Container(
                     color: Colors.grey.shade100,
-                    padding:
-                        const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(8),
                     child: Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
                           Icons.insert_drive_file,
@@ -869,8 +1084,7 @@ class _TicketPageState extends State<TicketPage> {
                         Text(
                           attachment.fileName,
                           maxLines: 2,
-                          overflow:
-                              TextOverflow.ellipsis,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 10,
@@ -881,21 +1095,17 @@ class _TicketPageState extends State<TicketPage> {
                   ),
                 ),
               ),
-
               Positioned(
                 right: 0,
                 top: 0,
                 child: GestureDetector(
-                  onTap: () =>
-                      _removeAttachment(index),
+                  onTap: () => _removeAttachment(index),
                   child: Container(
-                    decoration:
-                        const BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: Colors.red,
                       shape: BoxShape.circle,
                     ),
-                    padding:
-                        const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(4),
                     child: const Icon(
                       Icons.close,
                       size: 16,
@@ -922,15 +1132,11 @@ class _TicketPageState extends State<TicketPage> {
         title: const Text('Raise a Ticket'),
         centerTitle: true,
       ),
-
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 'Describe your issue',
@@ -960,23 +1166,15 @@ class _TicketPageState extends State<TicketPage> {
 
               TextField(
                 controller: _locationController,
-                textInputAction:
-                    TextInputAction.search,
-
-                onSubmitted: (_) =>
-                    _searchLocation(),
-
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _searchLocation(),
                 decoration: InputDecoration(
-                  hintText:
-                      'Search place, area or address',
+                  hintText: 'Search place, area or address',
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  prefixIcon:
-                      const Icon(Icons.location_on),
+                  prefixIcon: const Icon(Icons.location_on),
                 ),
-
                 onChanged: (_) {
                   setState(() {
                     _locationId = null;
@@ -993,23 +1191,19 @@ class _TicketPageState extends State<TicketPage> {
 
               SizedBox(
                 width: double.infinity,
-
                 child: OutlinedButton.icon(
                   onPressed: _isSearchingLocation
                       ? null
                       : _searchLocation,
-
                   icon: _isSearchingLocation
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child:
-                              CircularProgressIndicator(
+                          child: CircularProgressIndicator(
                             strokeWidth: 2,
                           ),
                         )
                       : const Icon(Icons.search),
-
                   label: Text(
                     _isSearchingLocation
                         ? 'Searching...'
@@ -1020,55 +1214,38 @@ class _TicketPageState extends State<TicketPage> {
 
               if (_locationSearchResults.isNotEmpty)
                 Container(
-                  margin:
-                      const EdgeInsets.only(top: 8),
-
-                  constraints:
-                      const BoxConstraints(
+                  margin: const EdgeInsets.only(top: 8),
+                  constraints: const BoxConstraints(
                     maxHeight: 240,
                   ),
-
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: Colors.grey.shade300,
                     ),
-                    borderRadius:
-                        BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-
                   child: ListView.separated(
                     shrinkWrap: true,
-
-                    itemCount:
-                        _locationSearchResults.length,
-
+                    itemCount: _locationSearchResults.length,
                     separatorBuilder: (_, __) =>
                         const Divider(height: 1),
-
                     itemBuilder: (context, index) {
                       final place =
                           _locationSearchResults[index];
 
                       return ListTile(
                         dense: true,
-
                         leading: const Icon(
                           Icons.place_outlined,
                         ),
-
                         title: Text(
-                          place['display_name']
-                                  ?.toString() ??
+                          place['display_name']?.toString() ??
                               'Unknown place',
                           maxLines: 3,
-                          overflow:
-                              TextOverflow.ellipsis,
+                          overflow: TextOverflow.ellipsis,
                         ),
-
                         onTap: () =>
-                            _selectSearchedLocation(
-                          place,
-                        ),
+                            _selectSearchedLocation(place),
                       );
                     },
                   ),
@@ -1077,9 +1254,7 @@ class _TicketPageState extends State<TicketPage> {
               if (_hasSearchedLocation &&
                   _locationSearchResults.isEmpty)
                 Padding(
-                  padding:
-                      const EdgeInsets.only(top: 8),
-
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'No results. Try a nearby area or a more specific place name.',
                     style: TextStyle(
@@ -1093,37 +1268,28 @@ class _TicketPageState extends State<TicketPage> {
 
               SizedBox(
                 width: double.infinity,
-
                 child: OutlinedButton.icon(
                   onPressed: _isGettingLocation
                       ? null
                       : _getCurrentLocation,
-
                   icon: _isGettingLocation
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child:
-                              CircularProgressIndicator(
+                          child: CircularProgressIndicator(
                             strokeWidth: 2,
                           ),
                         )
-                      : const Icon(
-                          Icons.my_location,
-                        ),
-
+                      : const Icon(Icons.my_location),
                   label: const Text(
                     'Use Current Location',
                   ),
                 ),
               ),
 
-              if (_latitude != null &&
-                  _longitude != null)
+              if (_latitude != null && _longitude != null)
                 Padding(
-                  padding:
-                      const EdgeInsets.only(top: 8),
-
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'Latitude: $_latitude\nLongitude: $_longitude',
                     style: const TextStyle(
@@ -1148,7 +1314,6 @@ class _TicketPageState extends State<TicketPage> {
               Text(
                 'You can add up to $_maxAttachments files. '
                 'Selected: ${_allAttachments.length}/$_maxAttachments',
-
                 style: TextStyle(
                   color: Colors.grey.shade600,
                   fontSize: 13,
@@ -1166,21 +1331,13 @@ class _TicketPageState extends State<TicketPage> {
 
               SizedBox(
                 width: double.infinity,
-
                 child: OutlinedButton.icon(
-                  onPressed:
-                      _allAttachments.length >=
-                              _maxAttachments
-                          ? null
-                          : _selectAttachments,
-
-                  icon: const Icon(
-                    Icons.attach_file,
-                  ),
-
-                  label: const Text(
-                    'Choose Documents',
-                  ),
+                  onPressed: _allAttachments.length >=
+                          _maxAttachments
+                      ? null
+                      : _selectAttachments,
+                  icon: const Icon(Icons.attach_file),
+                  label: const Text('Choose Documents'),
                 ),
               ),
 
@@ -1193,28 +1350,22 @@ class _TicketPageState extends State<TicketPage> {
               SizedBox(
                 width: double.infinity,
                 height: 52,
-
                 child: ElevatedButton(
                   onPressed: _isLoading
                       ? null
                       : _ticketAndAttachmentsCreation,
-
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,
-                    shape:
-                        RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-
                   child: _isLoading
                       ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child:
-                              CircularProgressIndicator(
+                          child: CircularProgressIndicator(
                             color: Colors.white,
                             strokeWidth: 2,
                           ),
