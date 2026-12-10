@@ -46,7 +46,10 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> initializeGoogle() async {
     try {
+      debugPrint('Google initialization started');
       await googleAuthService.initialize();
+      debugPrint('Google initialization successful');
+
       if (kIsWeb) { //Checks whether the application is running on a web platform.
         _tokenSub = googleAuthService.idTokenEvents.listen(_handleIdToken);
       }
@@ -55,8 +58,9 @@ class _LoginPageState extends State<LoginPage> {
           isGoogleInitialized = true;
         });
       }
-    } catch (e) {
+    } catch (e,stackTrace) {
       debugPrint('Google initialization failed: $e');
+      debugPrint('$stackTrace');
     }
   }
   // Controllers
