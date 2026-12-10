@@ -6,19 +6,41 @@ class GoogleAuthService {
   static const String _clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
-  bool _initialized = false;
 
-  Future<void> initialize() async {
-    if (_initialized) return;
+  // Shared initialization across all service instances
+  static Future<void>? _initializationFuture;
+
+ // bool _initialized = false;
+  Future<void> initialize() {
     if (_clientId.isEmpty) {
-      throw StateError('GOOGLE_CLIENT_ID is not set (use --dart-define).');
+      throw StateError(
+        'GOOGLE_CLIENT_ID is not set (use --dart-define).',
+      );
     }
-    if (kIsWeb) {
-      await _googleSignIn.initialize(clientId: _clientId);
-    } else {
-      await _googleSignIn.initialize(serverClientId: _clientId);
+
+    return _initializationFuture ??= _initializeGoogle();
+  }
+  Future<void> _initializeGoogle() async {
+    //if (_initialized) return;
+
+    // if (_clientId.isEmpty) {
+    //   throw StateError('GOOGLE_CLIENT_ID is not set (use --dart-define).');
+    //  }
+    try {
+      if (kIsWeb) {
+        await _googleSignIn.initialize(clientId: _clientId,);
+      } else {
+        await _googleSignIn.initialize(serverClientId: _clientId,);
+      }
+      debugPrint('Google initialization successful');
+
+      // _initialized = true;
+    } catch (e) {
+// Allow retry if initialization failed.
+      _initializationFuture = null;
+      debugPrint('Google initialization failed: $e');
+      rethrow;
     }
-    _initialized = true;
   }
 
   /// Android/iOS: opens the account picker and returns the ID token.

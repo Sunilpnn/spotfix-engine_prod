@@ -30,11 +30,26 @@ class _LoginPageState extends State<LoginPage> {
 
     googleAuthService = GoogleAuthService();
     initializeGoogle();
+
+    //It prints whether each token exists
+    Future.wait([
+      _tokenStorage.readAccessToken(),
+      _tokenStorage.readRefreshToken(),
+    ]).then((t) {
+      debugPrint('Stored -> access: ${t[0] != null}, refresh: ${t[1] != null}');
+    }).catchError((e) {
+      debugPrint('Token read failed: $e');
+    });
+
+
   }
 
   Future<void> initializeGoogle() async {
     try {
+      debugPrint('Google initialization started');
       await googleAuthService.initialize();
+      debugPrint('Google initialization successful');
+
       if (kIsWeb) { //Checks whether the application is running on a web platform.
         _tokenSub = googleAuthService.idTokenEvents.listen(_handleIdToken);
       }
@@ -43,8 +58,9 @@ class _LoginPageState extends State<LoginPage> {
           isGoogleInitialized = true;
         });
       }
-    } catch (e) {
+    } catch (e,stackTrace) {
       debugPrint('Google initialization failed: $e');
+      debugPrint('$stackTrace');
     }
   }
   // Controllers
@@ -73,15 +89,30 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final api = Openapi(basePathOverride: apiBaseUrl);
       final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
-          googleLoginVM: GoogleLoginVM(
-                (b) => b..idToken = idToken,
-          ),
+        googleLoginVM: GoogleLoginVM(
+              (b) => b..idToken = idToken,
+        ),
       );
-      final jwt = response.data?.idToken;
-      if (jwt == null || jwt.isEmpty) {
-        throw StateError('Backend did not return a token.');
+
+
+      final accessToken = response.data?.idToken;
+      final refreshToken = response.data?.refreshToken;
+
+      if (accessToken == null || refreshToken == null) {
+        throw Exception('Access token or refresh token is missing');
       }
-      await _tokenStorage.save(jwt);
+
+      await _tokenStorage.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
+      // Verify tokens after saving
+      final savedAccessToken = await _tokenStorage.readAccessToken();
+      final savedRefreshToken = await _tokenStorage.readRefreshToken();
+
+      debugPrint('AFTER LOGIN - Access token stored: ${savedAccessToken != null}');
+      debugPrint('AFTER LOGIN - Refresh token stored: ${savedRefreshToken != null}');
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -96,6 +127,7 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sign-in failed. Please try again.')),
       );
+
       debugPrint('Backend login error: $e');
     } finally {
       if (mounted) setState(() => _isSigningIn = false);
@@ -407,45 +439,45 @@ class _LoginPageState extends State<LoginPage> {
                           : const SizedBox(height: 44),
                     )
                   else
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: OutlinedButton(
-                      onPressed: isGoogleInitialized ? _onGooglePressed : null,
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton(
+                        onPressed: isGoogleInitialized ? _onGooglePressed : null,
 
 
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF1E293B),
-                        side: const BorderSide(
-                          color: Color(0xFFCBD5E1),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'G',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF4285F4),
-                            ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF1E293B),
+                          side: const BorderSide(
+                            color: Color(0xFFCBD5E1),
                           ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'Continue with Google',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'G',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4285F4),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Text(
+                              'Continue with Google',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
 
                   const SizedBox(height: 15),
 

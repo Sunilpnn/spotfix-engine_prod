@@ -12,10 +12,14 @@ part 'jwt_token.g.dart';
 ///
 /// Properties:
 /// * [idToken] 
+/// * [refreshToken] 
 @BuiltValue()
 abstract class JWTToken implements Built<JWTToken, JWTTokenBuilder> {
   @BuiltValueField(wireName: r'id_token')
   String? get idToken;
+
+  @BuiltValueField(wireName: r'refresh_token')
+  String? get refreshToken;
 
   JWTToken._();
 
@@ -44,6 +48,13 @@ class _$JWTTokenSerializer implements PrimitiveSerializer<JWTToken> {
       yield r'id_token';
       yield serializers.serialize(
         object.idToken,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.refreshToken != null) {
+      yield r'refresh_token';
+      yield serializers.serialize(
+        object.refreshToken,
         specifiedType: const FullType(String),
       );
     }
@@ -77,6 +88,14 @@ class _$JWTTokenSerializer implements PrimitiveSerializer<JWTToken> {
           ) as String?;
           if (valueDes == null) continue;
           result.idToken = valueDes;
+          break;
+        case r'refresh_token':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.refreshToken = valueDes;
           break;
         default:
           unhandled.add(key);

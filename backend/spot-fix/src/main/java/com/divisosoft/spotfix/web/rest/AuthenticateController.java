@@ -4,9 +4,15 @@ import static com.divisosoft.spotfix.security.SecurityUtils.AUTHORITIES_CLAIM;
 import static com.divisosoft.spotfix.security.SecurityUtils.JWT_ALGORITHM;
 import static com.divisosoft.spotfix.security.SecurityUtils.USER_ID_CLAIM;
 
+import com.divisosoft.spotfix.domain.User;
 import com.divisosoft.spotfix.security.DomainUserDetailsService.UserWithId;
+import com.divisosoft.spotfix.service.GoogleAuthService;
+import com.divisosoft.spotfix.service.GoogleTokenVerifierService;
+import com.divisosoft.spotfix.web.rest.vm.GoogleLoginVM;
 import com.divisosoft.spotfix.web.rest.vm.LoginVM;
+import com.divisosoft.spotfix.web.rest.vm.RefreshTokenVM;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.Instant;
@@ -18,21 +24,23 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.*;
-import com.divisosoft.spotfix.domain.User;
-import com.divisosoft.spotfix.service.GoogleAuthService;
-import com.divisosoft.spotfix.service.GoogleTokenVerifierService;
-import com.divisosoft.spotfix.web.rest.vm.GoogleLoginVM;
-import io.swagger.v3.oas.annotations.Operation;
+
 /**
  * Controller to authenticate users.
  */
@@ -41,21 +49,38 @@ import io.swagger.v3.oas.annotations.Operation;
 public class AuthenticateController {
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthenticateController.class);
+    private static final String TOKEN_TYPE_CLAIM = "token_type";
+    private static final String REFRESH_TOKEN_TYPE = "refresh";
 
     private final JwtEncoder jwtEncoder;
+    private final JwtDecoder jwtDecoder;
+    private final UserDetailsService userDetailsService;
 
-    @Value("${jhipster.security.authentication.jwt.token-validity-in-seconds:0}")
+    @Value("${jhipster.security.authentication.jwt.token-validity-in-seconds:900}")
     private long tokenValidityInSeconds;
 
-    @Value("${jhipster.security.authentication.jwt.token-validity-in-seconds-for-remember-me:0}")
+    @Value("${jhipster.security.authentication.jwt.token-validity-in-seconds-for-remember-me:86400}")
     private long tokenValidityInSecondsForRememberMe;
+
+    // Default: 7 days (604800 seconds)
+    @Value("${jhipster.security.authentication.jwt.refresh-token-validity-in-seconds:604800}")
+    private long refreshTokenValidityInSeconds;
 
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
     private final GoogleTokenVerifierService googleTokenVerifierService;
     private final GoogleAuthService googleAuthService;
-    public AuthenticateController(JwtEncoder jwtEncoder, AuthenticationManagerBuilder authenticationManagerBuilder,GoogleTokenVerifierService googleTokenVerifierService,
-                                  GoogleAuthService googleAuthService) {
+
+    public AuthenticateController(
+        JwtEncoder jwtEncoder,
+        JwtDecoder jwtDecoder,
+        UserDetailsService userDetailsService,
+        AuthenticationManagerBuilder authenticationManagerBuilder,
+        GoogleTokenVerifierService googleTokenVerifierService,
+        GoogleAuthService googleAuthService
+    ) {
         this.jwtEncoder = jwtEncoder;
+        this.jwtDecoder = jwtDecoder;
+        this.userDetailsService = userDetailsService;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
         this.googleTokenVerifierService = googleTokenVerifierService;
         this.googleAuthService = googleAuthService;
@@ -67,18 +92,46 @@ public class AuthenticateController {
 
         var authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        String jwt = this.createToken(authentication, loginVM.isRememberMe());
+
+        String accessToken = this.createToken(authentication, loginVM.isRememberMe());
+        String refreshToken = this.createRefreshToken(authentication);
+
         var httpHeaders = new HttpHeaders();
-        httpHeaders.setBearerAuth(jwt);
-        return new ResponseEntity<>(new JWTToken(jwt), httpHeaders, HttpStatus.OK);
+        httpHeaders.setBearerAuth(accessToken);
+        return new ResponseEntity<>(new JWTToken(accessToken, refreshToken), httpHeaders, HttpStatus.OK);
     }
 
-    /**
-     * {@code GET /authenticate} : check if the user is authenticated.
-     *
-     * @return the {@link ResponseEntity} with status {@code 204 (No Content)},
-     * or with status {@code 401 (Unauthorized)} if not authenticated.
-     */
+    @Operation(operationId = "refreshToken", summary = "Refresh access and refresh tokens")
+    @PostMapping("/authenticate/refresh")
+    public ResponseEntity<JWTToken> refresh(@Valid @RequestBody RefreshTokenVM refreshTokenVM) {
+        try {
+            Jwt decodedJwt = this.jwtDecoder.decode(refreshTokenVM.getRefreshToken());
+
+            String tokenType = decodedJwt.getClaimAsString(TOKEN_TYPE_CLAIM);
+            if (!REFRESH_TOKEN_TYPE.equals(tokenType)) {
+                throw new BadCredentialsException("Invalid token type");
+            }
+
+            String username = decodedJwt.getSubject();
+            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
+            var authentication = new UsernamePasswordAuthenticationToken(
+                userDetails,
+                null,
+                userDetails.getAuthorities()
+            );
+
+            String newAccessToken = this.createToken(authentication, false);
+            String newRefreshToken = this.createRefreshToken(authentication);
+
+            var httpHeaders = new HttpHeaders();
+            httpHeaders.setBearerAuth(newAccessToken);
+            return new ResponseEntity<>(new JWTToken(newAccessToken, newRefreshToken), httpHeaders, HttpStatus.OK);
+        } catch (JwtException | IllegalArgumentException e) {
+            LOG.debug("Invalid or expired refresh token: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+    }
+
     @Operation(operationId = "authenticateWithGoogle", summary = "Sign in with a Google ID token")
     @PostMapping("/authenticate/google")
     public ResponseEntity<JWTToken> authorizeWithGoogle(@Valid @RequestBody GoogleLoginVM googleLoginVM) {
@@ -88,13 +141,20 @@ public class AuthenticateController {
         var principal = UserWithId.fromUser(user);
         var authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
-        String jwt = this.createToken(authentication, false);
+        String accessToken = this.createToken(authentication, false);
+        String refreshToken = this.createRefreshToken(authentication);
+
         var httpHeaders = new HttpHeaders();
-        httpHeaders.setBearerAuth(jwt);
-        return new ResponseEntity<>(new JWTToken(jwt), httpHeaders, HttpStatus.OK);
+        httpHeaders.setBearerAuth(accessToken);
+        return new ResponseEntity<>(new JWTToken(accessToken, refreshToken), httpHeaders, HttpStatus.OK);
     }
 
-
+    /**
+     * {@code GET /authenticate} : check if the user is authenticated.
+     *
+     * @return the {@link ResponseEntity} with status {@code 204 (No Content)},
+     * or with status {@code 401 (Unauthorized)} if not authenticated.
+     */
     @GetMapping("/authenticate")
     public ResponseEntity<Void> isAuthenticated(Principal principal) {
         LOG.debug("REST request to check if the current user is authenticated");
@@ -102,22 +162,39 @@ public class AuthenticateController {
     }
 
     public String createToken(Authentication authentication, boolean rememberMe) {
-        String authorities = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.joining(" "));
+        String authorities = authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority)
+            .collect(Collectors.joining(" "));
 
         var now = Instant.now();
-        Instant validity;
-        if (rememberMe) {
-            validity = now.plus(this.tokenValidityInSecondsForRememberMe, ChronoUnit.SECONDS);
-        } else {
-            validity = now.plus(this.tokenValidityInSeconds, ChronoUnit.SECONDS);
-        }
+        Instant validity = rememberMe
+            ? now.plus(this.tokenValidityInSecondsForRememberMe, ChronoUnit.SECONDS)
+            : now.plus(this.tokenValidityInSeconds, ChronoUnit.SECONDS);
 
-        // @formatter:off
         JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
             .issuedAt(now)
             .expiresAt(validity)
             .subject(authentication.getName())
             .claim(AUTHORITIES_CLAIM, authorities);
+
+        if (authentication.getPrincipal() instanceof UserWithId user) {
+            builder.claim(USER_ID_CLAIM, user.getId());
+        }
+
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, builder.build())).getTokenValue();
+    }
+
+    public String createRefreshToken(Authentication authentication) {
+        var now = Instant.now();
+        Instant validity = now.plus(this.refreshTokenValidityInSeconds, ChronoUnit.SECONDS);
+
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
+            .issuedAt(now)
+            .expiresAt(validity)
+            .subject(authentication.getName())
+            .claim(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE);
+
         if (authentication.getPrincipal() instanceof UserWithId user) {
             builder.claim(USER_ID_CLAIM, user.getId());
         }
@@ -132,18 +209,25 @@ public class AuthenticateController {
     static class JWTToken {
 
         private String idToken;
+        private String refreshToken;
 
-        JWTToken(String idToken) {
+        JWTToken(String idToken, String refreshToken) {
             this.idToken = idToken;
+            this.refreshToken = refreshToken;
         }
 
         @JsonProperty("id_token")
-        String getIdToken() {
+        public String getIdToken() {
             return idToken;
         }
 
-        void setIdToken(String idToken) {
-            this.idToken = idToken;
+        @JsonProperty("refresh_token")
+        public String getRefreshToken() {
+            return refreshToken;
+        }
+
+        void setRefreshToken(String refreshToken) {
+            this.refreshToken = refreshToken;
         }
     }
 }

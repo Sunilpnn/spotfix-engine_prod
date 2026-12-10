@@ -55,6 +55,7 @@ export 'package:openapi/src/model/milestone_audit_dto.dart';
 export 'package:openapi/src/model/password_change_dto.dart';
 export 'package:openapi/src/model/point_transaction_dto.dart';
 export 'package:openapi/src/model/proxy_delegation_dto.dart';
+export 'package:openapi/src/model/refresh_token_vm.dart';
 export 'package:openapi/src/model/ticket_dto.dart';
 export 'package:openapi/src/model/ticket_status_history_dto.dart';
 export 'package:openapi/src/model/ticket_vote_dto.dart';
