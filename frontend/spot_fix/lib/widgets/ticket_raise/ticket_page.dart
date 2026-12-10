@@ -13,6 +13,9 @@ import '../../services/attachment_upload_service.dart';
 import '../../widgets/image_picker/image_picker.dart';
 import '../../widgets/speech_to_text/speech_to_text.dart';
 
+
+import 'package:openapi/openapi.dart';
+
 class TicketPage extends StatefulWidget {
   const TicketPage({
     super.key,
@@ -71,30 +74,32 @@ class _TicketPageState extends State<TicketPage> {
         ..._imageAttachments,
       ];
 
-  @override
-  void initState() {
-    super.initState();
+//openapi base url
+@override
+void initState() {
+  super.initState();
 
-    final resolvedBaseUrl =
-        widget.baseUrl ?? 'http://10.90.216.143:8081';
+  // Use the generated OpenAPI base URL.
+  // Allow an optional base URL override from the parent widget.
+  final resolvedBaseUrl = widget.baseUrl ?? Openapi.basePath;
 
-    debugPrint('[TICKET INIT] Base URL: $resolvedBaseUrl');
+  debugPrint('[TICKET INIT] Generated Base URL: $resolvedBaseUrl');
 
-    _dio = Dio(
-      BaseOptions(
-        baseUrl: resolvedBaseUrl,
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 30),
-        headers: {
-          'Content-Type': 'application/json',
-          if (widget.token != null)
-            'Authorization': 'Bearer ${widget.token}',
-        },
-      ),
-    );
+  _dio = Dio(
+    BaseOptions(
+      baseUrl: resolvedBaseUrl,
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      headers: {
+        'Content-Type': 'application/json',
+        if (widget.token != null && widget.token!.isNotEmpty)
+          'Authorization': 'Bearer ${widget.token}',
+      },
+    ),
+  );
 
-    _attachmentUploadService = AttachmentUploadService(_dio);
-  }
+  _attachmentUploadService = AttachmentUploadService(_dio);
+}
 
   // --------------------------------------------------
   // SPEECH TO TEXT
