@@ -47,18 +47,18 @@ class _TicketDashboardPageState
   String? _error;
 
 
-  String get _baseUrl {
-    final value = widget.baseUrl?.trim();
+//open api base url connection 
 
-    if (value != null && value.isNotEmpty) {
-      return value;
-    }
+String get _baseUrl {
+  final value = widget.baseUrl?.trim();
 
-    return r'http://10.43.201.89:8081' ;
-
-
-
+  if (value != null && value.isNotEmpty) {
+    return value;
   }
+
+  return Openapi.basePath;
+}
+
 
   Map<String, String> get _imageHeaders {
     final token = widget.token?.trim();
@@ -68,6 +68,7 @@ class _TicketDashboardPageState
     }
 
     return {
+	
       'Authorization': 'Bearer $token',
     };
   }
@@ -104,7 +105,9 @@ class _TicketDashboardPageState
       ),
     );
 
-    _openapi = Openapi(dio: dio);
+  _openapi = Openapi(
+  dio: dio,
+);
 
     _scrollController.addListener(_onScroll);
 

@@ -1,4 +1,4 @@
-
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class SelectLocationCard extends StatefulWidget {
-  final ValueChanged<Map<String, dynamic>>? onSendLocation;
+  final ValueChanged>? onSendLocation;
 
   const SelectLocationCard({
     super.key,
@@ -66,6 +66,7 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
         },
       );
 
+      debugPrint('========== SELECT LOCATION SEARCH START ==========');
       debugPrint('Location Search URL: $uri');
 
       final headers = <String, String>{
@@ -75,7 +76,8 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
       // User-Agent can be specified on native platforms.
       // Browsers control this header on Flutter Web.
       if (!kIsWeb) {
-        headers['User-Agent'] = 'SpotFixFlutterApp/1.0';
+        headers['User-Agent'] =
+            'SpotFixFlutterApp/1.0 (com.example.spot_fix)';
       }
 
       final response = await http
@@ -90,7 +92,7 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
 
         if (data is! List) {
           throw const FormatException(
-            'Invalid location response',
+            'Invalid location response: expected JSON List',
           );
         }
 
@@ -108,15 +110,35 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
         }
       } else {
         debugPrint(
-          'Nominatim Error: ${response.statusCode}',
+          '[SELECT LOCATION HTTP ERROR] Status: ${response.statusCode}, Body: ${response.body}',
         );
 
         _showMessage(
           'Location search failed. HTTP ${response.statusCode}',
         );
       }
+    } on TimeoutException catch (e, stackTrace) {
+      debugPrint('[SELECT LOCATION TIMEOUT] $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage('Location search timed out.');
+    } on FormatException catch (e, stackTrace) {
+      debugPrint('[SELECT LOCATION FORMAT ERROR] $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage('Invalid location API response.');
+    } on http.ClientException catch (e, stackTrace) {
+      debugPrint('[SELECT LOCATION NETWORK ERROR] $e');
+      debugPrint('URI: ${e.uri}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _showMessage(
+        'Network error while searching location: ${e.message}',
+      );
     } catch (e, stackTrace) {
-      debugPrint('Location Search Error: $e');
+      debugPrint('[SELECT LOCATION UNKNOWN ERROR]');
+      debugPrint('Type: ${e.runtimeType}');
+      debugPrint('Error: $e');
       debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
@@ -128,6 +150,8 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
           _isLoading = false;
         });
       }
+
+      debugPrint('========== SELECT LOCATION SEARCH END ==========');
     }
   }
 
@@ -163,8 +187,13 @@ class _SelectLocationCardState extends State<SelectLocationCard> {
       widget.onSendLocation?.call(locationDTO);
 
       _showMessage('Location selected successfully.');
-    } catch (e) {
-      debugPrint('Location Selection Error: $e');
+    } catch (e, stackTrace) {
+      debugPrint('[LOCATION SELECTION ERROR]');
+      debugPrint('Type: ${e.runtimeType}');
+      debugPrint('Error: $e');
+      debugPrint('Place payload: $place');
+      debugPrintStack(stackTrace: stackTrace);
+
       _showMessage('Unable to select this location.');
     }
   }
