@@ -7,6 +7,7 @@ import 'package:openapi/openapi.dart';
 
 import 'ticket_dashboard_styles.dart';
 import '../../widgets/ticket_raise/ticket_page.dart';
+import '../../screens/my_tickets/user_tickets_page.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -1056,16 +1057,28 @@ String get _baseUrl {
         unselectedItemColor: Colors.white54,
         type: BottomNavigationBarType.fixed,
         currentIndex: 0,
-        onTap: (index) {
-          if (index == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const TicketPage(),
-              ),
-            );
-          }
-        },
+
+        // screen and widgets navigations
+
+       onTap: (index) {
+  if (index == 2) {
+    // Raise Ticket
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TicketPage(),
+      ),
+    );
+  } else if (index == 3) {
+    // My Tickets
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const UserTicketsPage(),
+      ),
+    );
+  }
+},
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
