@@ -8,6 +8,7 @@ import 'package:openapi/openapi.dart';
 import 'ticket_dashboard_styles.dart';
 import '../../widgets/ticket_raise/ticket_page.dart';
 import '../../screens/my_tickets/user_tickets_page.dart';
+import '../../screens/search/ticket_search_page.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -1060,8 +1061,16 @@ String get _baseUrl {
 
         // screen and widgets navigations
 
-       onTap: (index) {
-  if (index == 2) {
+      onTap: (index) {
+  if (index == 1) {
+    // Search Tickets
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TicketSearchPage(),
+      ),
+    );
+  } else if (index == 2) {
     // Raise Ticket
     Navigator.push(
       context,
@@ -1079,6 +1088,8 @@ String get _baseUrl {
     );
   }
 },
+
+
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
