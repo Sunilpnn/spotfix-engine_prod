@@ -13,80 +13,50 @@ import tech.jhipster.service.Criteria;
 import tech.jhipster.service.filter.*;
 
 /**
- * Criteria class for the {@link com.divisosoft.spotfix.domain.Ticket} entity. This class is used
- * in {@link com.divisosoft.spotfix.web.rest.TicketResource} to receive all the possible filtering options from
- * the Http GET request parameters.
- * For example the following could be a valid request:
- * {@code /tickets?id.greaterThan=5&attr1.contains=something&attr2.specified=false}
- * As Spring is unable to properly convert the types, unless specific {@link Filter} class are used, we need to use
- * fix type specific filters.
+ * Criteria class for the {@link com.divisosoft.spotfix.domain.Ticket} entity.
  */
 @ParameterObject
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class TicketCriteria implements Serializable, Criteria {
 
-    /**
-     * Class for filtering TicketStatus
-     */
     public static class TicketStatusFilter extends Filter<TicketStatus> {
-
         public TicketStatusFilter() {}
-
         public TicketStatusFilter(TicketStatusFilter filter) {
             super(filter);
         }
-
         @Override
         public TicketStatusFilter copy() {
             return new TicketStatusFilter(this);
         }
     }
 
-    /**
-     * Class for filtering Priority
-     */
     public static class PriorityFilter extends Filter<Priority> {
-
         public PriorityFilter() {}
-
         public PriorityFilter(PriorityFilter filter) {
             super(filter);
         }
-
         @Override
         public PriorityFilter copy() {
             return new PriorityFilter(this);
         }
     }
 
-    /**
-     * Class for filtering Visibility
-     */
     public static class VisibilityFilter extends Filter<Visibility> {
-
         public VisibilityFilter() {}
-
         public VisibilityFilter(VisibilityFilter filter) {
             super(filter);
         }
-
         @Override
         public VisibilityFilter copy() {
             return new VisibilityFilter(this);
         }
     }
 
-    /**
-     * Class for filtering TicketCategory
-     */
     public static class TicketCategoryFilter extends Filter<TicketCategory> {
-
         public TicketCategoryFilter() {}
-
         public TicketCategoryFilter(TicketCategoryFilter filter) {
             super(filter);
         }
-
         @Override
         public TicketCategoryFilter copy() {
             return new TicketCategoryFilter(this);
@@ -99,6 +69,10 @@ public class TicketCriteria implements Serializable, Criteria {
     private LongFilter id;
 
     private StringFilter title;
+
+    private StringFilter description;
+
+    private StringFilter wardName;
 
     private TicketStatusFilter status;
 
@@ -136,6 +110,12 @@ public class TicketCriteria implements Serializable, Criteria {
 
     private LongFilter duplicateTicketId;
 
+    private Double latitude;
+
+    private Double longitude;
+
+    private Double radiusKm;
+
     private Boolean distinct;
 
     public TicketCriteria() {}
@@ -143,6 +123,8 @@ public class TicketCriteria implements Serializable, Criteria {
     public TicketCriteria(TicketCriteria other) {
         this.id = other.optionalId().map(LongFilter::copy).orElse(null);
         this.title = other.optionalTitle().map(StringFilter::copy).orElse(null);
+        this.description = other.optionalDescription().map(StringFilter::copy).orElse(null);
+        this.wardName = other.optionalWardName().map(StringFilter::copy).orElse(null);
         this.status = other.optionalStatus().map(TicketStatusFilter::copy).orElse(null);
         this.priority = other.optionalPriority().map(PriorityFilter::copy).orElse(null);
         this.visibility = other.optionalVisibility().map(VisibilityFilter::copy).orElse(null);
@@ -161,6 +143,9 @@ public class TicketCriteria implements Serializable, Criteria {
         this.wardId = other.optionalWardId().map(LongFilter::copy).orElse(null);
         this.assignedDepartmentId = other.optionalAssignedDepartmentId().map(LongFilter::copy).orElse(null);
         this.duplicateTicketId = other.optionalDuplicateTicketId().map(LongFilter::copy).orElse(null);
+        this.latitude = other.latitude;
+        this.longitude = other.longitude;
+        this.radiusKm = other.radiusKm;
         this.distinct = other.distinct;
     }
 
@@ -205,6 +190,44 @@ public class TicketCriteria implements Serializable, Criteria {
 
     public void setTitle(StringFilter title) {
         this.title = title;
+    }
+
+    public StringFilter getDescription() {
+        return description;
+    }
+
+    public Optional<StringFilter> optionalDescription() {
+        return Optional.ofNullable(description);
+    }
+
+    public StringFilter description() {
+        if (description == null) {
+            setDescription(new StringFilter());
+        }
+        return description;
+    }
+
+    public void setDescription(StringFilter description) {
+        this.description = description;
+    }
+
+    public StringFilter getWardName() {
+        return wardName;
+    }
+
+    public Optional<StringFilter> optionalWardName() {
+        return Optional.ofNullable(wardName);
+    }
+
+    public StringFilter wardName() {
+        if (wardName == null) {
+            setWardName(new StringFilter());
+        }
+        return wardName;
+    }
+
+    public void setWardName(StringFilter wardName) {
+        this.wardName = wardName;
     }
 
     public TicketStatusFilter getStatus() {
@@ -549,6 +572,30 @@ public class TicketCriteria implements Serializable, Criteria {
         this.duplicateTicketId = duplicateTicketId;
     }
 
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
+
+    public Double getRadiusKm() {
+        return radiusKm;
+    }
+
+    public void setRadiusKm(Double radiusKm) {
+        this.radiusKm = radiusKm;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -570,16 +617,14 @@ public class TicketCriteria implements Serializable, Criteria {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
         final TicketCriteria that = (TicketCriteria) o;
         return (
             Objects.equals(id, that.id) &&
             Objects.equals(title, that.title) &&
+            Objects.equals(description, that.description) &&
+            Objects.equals(wardName, that.wardName) &&
             Objects.equals(status, that.status) &&
             Objects.equals(priority, that.priority) &&
             Objects.equals(visibility, that.visibility) &&
@@ -598,6 +643,9 @@ public class TicketCriteria implements Serializable, Criteria {
             Objects.equals(wardId, that.wardId) &&
             Objects.equals(assignedDepartmentId, that.assignedDepartmentId) &&
             Objects.equals(duplicateTicketId, that.duplicateTicketId) &&
+            Objects.equals(latitude, that.latitude) &&
+            Objects.equals(longitude, that.longitude) &&
+            Objects.equals(radiusKm, that.radiusKm) &&
             Objects.equals(distinct, that.distinct)
         );
     }
@@ -607,6 +655,8 @@ public class TicketCriteria implements Serializable, Criteria {
         return Objects.hash(
             id,
             title,
+            description,
+            wardName,
             status,
             priority,
             visibility,
@@ -625,16 +675,20 @@ public class TicketCriteria implements Serializable, Criteria {
             wardId,
             assignedDepartmentId,
             duplicateTicketId,
+            latitude,
+            longitude,
+            radiusKm,
             distinct
         );
     }
 
-    // prettier-ignore
     @Override
     public String toString() {
         return "TicketCriteria{" +
             optionalId().map(f -> "id=" + f + ", ").orElse("") +
             optionalTitle().map(f -> "title=" + f + ", ").orElse("") +
+            optionalDescription().map(f -> "description=" + f + ", ").orElse("") +
+            optionalWardName().map(f -> "wardName=" + f + ", ").orElse("") +
             optionalStatus().map(f -> "status=" + f + ", ").orElse("") +
             optionalPriority().map(f -> "priority=" + f + ", ").orElse("") +
             optionalVisibility().map(f -> "visibility=" + f + ", ").orElse("") +
@@ -653,6 +707,9 @@ public class TicketCriteria implements Serializable, Criteria {
             optionalWardId().map(f -> "wardId=" + f + ", ").orElse("") +
             optionalAssignedDepartmentId().map(f -> "assignedDepartmentId=" + f + ", ").orElse("") +
             optionalDuplicateTicketId().map(f -> "duplicateTicketId=" + f + ", ").orElse("") +
+            (latitude != null ? "latitude=" + latitude + ", " : "") +
+            (longitude != null ? "longitude=" + longitude + ", " : "") +
+            (radiusKm != null ? "radiusKm=" + radiusKm + ", " : "") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

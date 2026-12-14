@@ -45,7 +45,7 @@ public class GoogleAuthService {
         // 1. Returning Google user
         var bySub = userRepository.findOneWithAuthoritiesByGoogleSub(sub);
         if (bySub.isPresent()) {
-            User user = bySub.get();
+            User user = bySub.orElseThrow();
             if (!user.isActivated()) {
                 throw new BadCredentialsException("User account is disabled");
             }
@@ -55,7 +55,7 @@ public class GoogleAuthService {
         // 2. Existing account with the same (Google-verified) email: link it
         var byEmail = userRepository.findOneWithAuthoritiesByEmailIgnoreCase(email);
         if (byEmail.isPresent()) {
-            User user = byEmail.get();
+            User user = byEmail.orElseThrow();
             if (user.getGoogleSub() != null && !user.getGoogleSub().equals(sub)) {
                 throw new BadCredentialsException("Email is linked to a different Google account");
             }

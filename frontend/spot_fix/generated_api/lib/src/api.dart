@@ -40,6 +40,7 @@ import 'package:openapi/src/api/work_plan_resource_api.dart';
 class Openapi {
   static const String basePath = r'http://10.90.216.138:8081';
 
+
   final Dio dio;
   final Serializers serializers;
 
