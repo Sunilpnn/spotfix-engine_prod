@@ -40,6 +40,20 @@ class TicketResourceApi {
   /// * [titlePeriodSpecified] 
   /// * [titlePeriodIn] 
   /// * [titlePeriodNotIn] 
+  /// * [descriptionPeriodContains] 
+  /// * [descriptionPeriodDoesNotContain] 
+  /// * [descriptionPeriodEquals] 
+  /// * [descriptionPeriodNotEquals] 
+  /// * [descriptionPeriodSpecified] 
+  /// * [descriptionPeriodIn] 
+  /// * [descriptionPeriodNotIn] 
+  /// * [wardNamePeriodContains] 
+  /// * [wardNamePeriodDoesNotContain] 
+  /// * [wardNamePeriodEquals] 
+  /// * [wardNamePeriodNotEquals] 
+  /// * [wardNamePeriodSpecified] 
+  /// * [wardNamePeriodIn] 
+  /// * [wardNamePeriodNotIn] 
   /// * [statusPeriodEquals] 
   /// * [statusPeriodNotEquals] 
   /// * [statusPeriodSpecified] 
@@ -178,6 +192,9 @@ class TicketResourceApi {
   /// * [duplicateTicketIdPeriodSpecified] 
   /// * [duplicateTicketIdPeriodIn] 
   /// * [duplicateTicketIdPeriodNotIn] 
+  /// * [latitude] 
+  /// * [longitude] 
+  /// * [radiusKm] 
   /// * [distinct] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -205,6 +222,20 @@ class TicketResourceApi {
     bool? titlePeriodSpecified,
     BuiltList<String>? titlePeriodIn,
     BuiltList<String>? titlePeriodNotIn,
+    String? descriptionPeriodContains,
+    String? descriptionPeriodDoesNotContain,
+    String? descriptionPeriodEquals,
+    String? descriptionPeriodNotEquals,
+    bool? descriptionPeriodSpecified,
+    BuiltList<String>? descriptionPeriodIn,
+    BuiltList<String>? descriptionPeriodNotIn,
+    String? wardNamePeriodContains,
+    String? wardNamePeriodDoesNotContain,
+    String? wardNamePeriodEquals,
+    String? wardNamePeriodNotEquals,
+    bool? wardNamePeriodSpecified,
+    BuiltList<String>? wardNamePeriodIn,
+    BuiltList<String>? wardNamePeriodNotIn,
     String? statusPeriodEquals,
     String? statusPeriodNotEquals,
     bool? statusPeriodSpecified,
@@ -343,6 +374,9 @@ class TicketResourceApi {
     bool? duplicateTicketIdPeriodSpecified,
     BuiltList<int>? duplicateTicketIdPeriodIn,
     BuiltList<int>? duplicateTicketIdPeriodNotIn,
+    double? latitude,
+    double? longitude,
+    double? radiusKm,
     bool? distinct,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -381,6 +415,20 @@ class TicketResourceApi {
       if (titlePeriodSpecified != null) r'title.specified': encodeQueryParameter(_serializers, titlePeriodSpecified, const FullType(bool)),
       if (titlePeriodIn != null) r'title.in': encodeCollectionQueryParameter<String>(_serializers, titlePeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
       if (titlePeriodNotIn != null) r'title.notIn': encodeCollectionQueryParameter<String>(_serializers, titlePeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (descriptionPeriodContains != null) r'description.contains': encodeQueryParameter(_serializers, descriptionPeriodContains, const FullType(String)),
+      if (descriptionPeriodDoesNotContain != null) r'description.doesNotContain': encodeQueryParameter(_serializers, descriptionPeriodDoesNotContain, const FullType(String)),
+      if (descriptionPeriodEquals != null) r'description.equals': encodeQueryParameter(_serializers, descriptionPeriodEquals, const FullType(String)),
+      if (descriptionPeriodNotEquals != null) r'description.notEquals': encodeQueryParameter(_serializers, descriptionPeriodNotEquals, const FullType(String)),
+      if (descriptionPeriodSpecified != null) r'description.specified': encodeQueryParameter(_serializers, descriptionPeriodSpecified, const FullType(bool)),
+      if (descriptionPeriodIn != null) r'description.in': encodeCollectionQueryParameter<String>(_serializers, descriptionPeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (descriptionPeriodNotIn != null) r'description.notIn': encodeCollectionQueryParameter<String>(_serializers, descriptionPeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (wardNamePeriodContains != null) r'wardName.contains': encodeQueryParameter(_serializers, wardNamePeriodContains, const FullType(String)),
+      if (wardNamePeriodDoesNotContain != null) r'wardName.doesNotContain': encodeQueryParameter(_serializers, wardNamePeriodDoesNotContain, const FullType(String)),
+      if (wardNamePeriodEquals != null) r'wardName.equals': encodeQueryParameter(_serializers, wardNamePeriodEquals, const FullType(String)),
+      if (wardNamePeriodNotEquals != null) r'wardName.notEquals': encodeQueryParameter(_serializers, wardNamePeriodNotEquals, const FullType(String)),
+      if (wardNamePeriodSpecified != null) r'wardName.specified': encodeQueryParameter(_serializers, wardNamePeriodSpecified, const FullType(bool)),
+      if (wardNamePeriodIn != null) r'wardName.in': encodeCollectionQueryParameter<String>(_serializers, wardNamePeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (wardNamePeriodNotIn != null) r'wardName.notIn': encodeCollectionQueryParameter<String>(_serializers, wardNamePeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
       if (statusPeriodEquals != null) r'status.equals': encodeQueryParameter(_serializers, statusPeriodEquals, const FullType(String)),
       if (statusPeriodNotEquals != null) r'status.notEquals': encodeQueryParameter(_serializers, statusPeriodNotEquals, const FullType(String)),
       if (statusPeriodSpecified != null) r'status.specified': encodeQueryParameter(_serializers, statusPeriodSpecified, const FullType(bool)),
@@ -519,6 +567,9 @@ class TicketResourceApi {
       if (duplicateTicketIdPeriodSpecified != null) r'duplicateTicketId.specified': encodeQueryParameter(_serializers, duplicateTicketIdPeriodSpecified, const FullType(bool)),
       if (duplicateTicketIdPeriodIn != null) r'duplicateTicketId.in': encodeCollectionQueryParameter<int>(_serializers, duplicateTicketIdPeriodIn, const FullType(BuiltList, [FullType(int)]), format: ListFormat.multi,),
       if (duplicateTicketIdPeriodNotIn != null) r'duplicateTicketId.notIn': encodeCollectionQueryParameter<int>(_serializers, duplicateTicketIdPeriodNotIn, const FullType(BuiltList, [FullType(int)]), format: ListFormat.multi,),
+      if (latitude != null) r'latitude': encodeQueryParameter(_serializers, latitude, const FullType(double)),
+      if (longitude != null) r'longitude': encodeQueryParameter(_serializers, longitude, const FullType(double)),
+      if (radiusKm != null) r'radiusKm': encodeQueryParameter(_serializers, radiusKm, const FullType(double)),
       if (distinct != null) r'distinct': encodeQueryParameter(_serializers, distinct, const FullType(bool)),
     };
 
@@ -721,6 +772,20 @@ class TicketResourceApi {
   /// * [titlePeriodSpecified] 
   /// * [titlePeriodIn] 
   /// * [titlePeriodNotIn] 
+  /// * [descriptionPeriodContains] 
+  /// * [descriptionPeriodDoesNotContain] 
+  /// * [descriptionPeriodEquals] 
+  /// * [descriptionPeriodNotEquals] 
+  /// * [descriptionPeriodSpecified] 
+  /// * [descriptionPeriodIn] 
+  /// * [descriptionPeriodNotIn] 
+  /// * [wardNamePeriodContains] 
+  /// * [wardNamePeriodDoesNotContain] 
+  /// * [wardNamePeriodEquals] 
+  /// * [wardNamePeriodNotEquals] 
+  /// * [wardNamePeriodSpecified] 
+  /// * [wardNamePeriodIn] 
+  /// * [wardNamePeriodNotIn] 
   /// * [statusPeriodEquals] 
   /// * [statusPeriodNotEquals] 
   /// * [statusPeriodSpecified] 
@@ -859,6 +924,9 @@ class TicketResourceApi {
   /// * [duplicateTicketIdPeriodSpecified] 
   /// * [duplicateTicketIdPeriodIn] 
   /// * [duplicateTicketIdPeriodNotIn] 
+  /// * [latitude] 
+  /// * [longitude] 
+  /// * [radiusKm] 
   /// * [distinct] 
   /// * [page] - Zero-based page index (0..N)
   /// * [size] - The size of the page to be returned
@@ -889,6 +957,20 @@ class TicketResourceApi {
     bool? titlePeriodSpecified,
     BuiltList<String>? titlePeriodIn,
     BuiltList<String>? titlePeriodNotIn,
+    String? descriptionPeriodContains,
+    String? descriptionPeriodDoesNotContain,
+    String? descriptionPeriodEquals,
+    String? descriptionPeriodNotEquals,
+    bool? descriptionPeriodSpecified,
+    BuiltList<String>? descriptionPeriodIn,
+    BuiltList<String>? descriptionPeriodNotIn,
+    String? wardNamePeriodContains,
+    String? wardNamePeriodDoesNotContain,
+    String? wardNamePeriodEquals,
+    String? wardNamePeriodNotEquals,
+    bool? wardNamePeriodSpecified,
+    BuiltList<String>? wardNamePeriodIn,
+    BuiltList<String>? wardNamePeriodNotIn,
     String? statusPeriodEquals,
     String? statusPeriodNotEquals,
     bool? statusPeriodSpecified,
@@ -1027,6 +1109,9 @@ class TicketResourceApi {
     bool? duplicateTicketIdPeriodSpecified,
     BuiltList<int>? duplicateTicketIdPeriodIn,
     BuiltList<int>? duplicateTicketIdPeriodNotIn,
+    double? latitude,
+    double? longitude,
+    double? radiusKm,
     bool? distinct,
     int? page = 0,
     int? size = 20,
@@ -1068,6 +1153,20 @@ class TicketResourceApi {
       if (titlePeriodSpecified != null) r'title.specified': encodeQueryParameter(_serializers, titlePeriodSpecified, const FullType(bool)),
       if (titlePeriodIn != null) r'title.in': encodeCollectionQueryParameter<String>(_serializers, titlePeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
       if (titlePeriodNotIn != null) r'title.notIn': encodeCollectionQueryParameter<String>(_serializers, titlePeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (descriptionPeriodContains != null) r'description.contains': encodeQueryParameter(_serializers, descriptionPeriodContains, const FullType(String)),
+      if (descriptionPeriodDoesNotContain != null) r'description.doesNotContain': encodeQueryParameter(_serializers, descriptionPeriodDoesNotContain, const FullType(String)),
+      if (descriptionPeriodEquals != null) r'description.equals': encodeQueryParameter(_serializers, descriptionPeriodEquals, const FullType(String)),
+      if (descriptionPeriodNotEquals != null) r'description.notEquals': encodeQueryParameter(_serializers, descriptionPeriodNotEquals, const FullType(String)),
+      if (descriptionPeriodSpecified != null) r'description.specified': encodeQueryParameter(_serializers, descriptionPeriodSpecified, const FullType(bool)),
+      if (descriptionPeriodIn != null) r'description.in': encodeCollectionQueryParameter<String>(_serializers, descriptionPeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (descriptionPeriodNotIn != null) r'description.notIn': encodeCollectionQueryParameter<String>(_serializers, descriptionPeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (wardNamePeriodContains != null) r'wardName.contains': encodeQueryParameter(_serializers, wardNamePeriodContains, const FullType(String)),
+      if (wardNamePeriodDoesNotContain != null) r'wardName.doesNotContain': encodeQueryParameter(_serializers, wardNamePeriodDoesNotContain, const FullType(String)),
+      if (wardNamePeriodEquals != null) r'wardName.equals': encodeQueryParameter(_serializers, wardNamePeriodEquals, const FullType(String)),
+      if (wardNamePeriodNotEquals != null) r'wardName.notEquals': encodeQueryParameter(_serializers, wardNamePeriodNotEquals, const FullType(String)),
+      if (wardNamePeriodSpecified != null) r'wardName.specified': encodeQueryParameter(_serializers, wardNamePeriodSpecified, const FullType(bool)),
+      if (wardNamePeriodIn != null) r'wardName.in': encodeCollectionQueryParameter<String>(_serializers, wardNamePeriodIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
+      if (wardNamePeriodNotIn != null) r'wardName.notIn': encodeCollectionQueryParameter<String>(_serializers, wardNamePeriodNotIn, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
       if (statusPeriodEquals != null) r'status.equals': encodeQueryParameter(_serializers, statusPeriodEquals, const FullType(String)),
       if (statusPeriodNotEquals != null) r'status.notEquals': encodeQueryParameter(_serializers, statusPeriodNotEquals, const FullType(String)),
       if (statusPeriodSpecified != null) r'status.specified': encodeQueryParameter(_serializers, statusPeriodSpecified, const FullType(bool)),
@@ -1206,6 +1305,9 @@ class TicketResourceApi {
       if (duplicateTicketIdPeriodSpecified != null) r'duplicateTicketId.specified': encodeQueryParameter(_serializers, duplicateTicketIdPeriodSpecified, const FullType(bool)),
       if (duplicateTicketIdPeriodIn != null) r'duplicateTicketId.in': encodeCollectionQueryParameter<int>(_serializers, duplicateTicketIdPeriodIn, const FullType(BuiltList, [FullType(int)]), format: ListFormat.multi,),
       if (duplicateTicketIdPeriodNotIn != null) r'duplicateTicketId.notIn': encodeCollectionQueryParameter<int>(_serializers, duplicateTicketIdPeriodNotIn, const FullType(BuiltList, [FullType(int)]), format: ListFormat.multi,),
+      if (latitude != null) r'latitude': encodeQueryParameter(_serializers, latitude, const FullType(double)),
+      if (longitude != null) r'longitude': encodeQueryParameter(_serializers, longitude, const FullType(double)),
+      if (radiusKm != null) r'radiusKm': encodeQueryParameter(_serializers, radiusKm, const FullType(double)),
       if (distinct != null) r'distinct': encodeQueryParameter(_serializers, distinct, const FullType(bool)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),

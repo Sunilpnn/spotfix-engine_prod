@@ -133,4 +133,3 @@ lib/src/model/work_assignment_dto.dart
 lib/src/model/work_plan_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/refresh_token_vm_test.dart
