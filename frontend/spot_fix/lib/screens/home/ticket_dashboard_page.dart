@@ -8,6 +8,8 @@ import 'package:openapi/openapi.dart';
 import 'ticket_dashboard_styles.dart';
 import '../../widgets/ticket_raise/ticket_page.dart';
 import '../../screens/my_tickets/user_tickets_page.dart';
+import '../profile/user_profile_page.dart';
+
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -35,7 +37,7 @@ class _TicketDashboardPageState
   late final Openapi _openapi;
 
   final ScrollController _scrollController =
-      ScrollController();
+  ScrollController();
 
   final List<Map<String, dynamic>> _tickets = [];
 
@@ -48,17 +50,17 @@ class _TicketDashboardPageState
   String? _error;
 
 
-//open api base url connection 
+//open api base url connection
 
-String get _baseUrl {
-  final value = widget.baseUrl?.trim();
+  String get _baseUrl {
+    final value = widget.baseUrl?.trim();
 
-  if (value != null && value.isNotEmpty) {
-    return value;
+    if (value != null && value.isNotEmpty) {
+      return value;
+    }
+
+    return Openapi.basePath;
   }
-
-  return Openapi.basePath;
-}
 
 
   Map<String, String> get _imageHeaders {
@@ -69,7 +71,7 @@ String get _baseUrl {
     }
 
     return {
-	
+
       'Authorization': 'Bearer $token',
     };
   }
@@ -106,9 +108,9 @@ String get _baseUrl {
       ),
     );
 
-  _openapi = Openapi(
-  dio: dio,
-);
+    _openapi = Openapi(
+      dio: dio,
+    );
 
     _scrollController.addListener(_onScroll);
 
@@ -139,12 +141,12 @@ String get _baseUrl {
   // ==========================================
 
   Future<List<Map<String, dynamic>>> _loadAttachments(
-    dynamic ticketId,
-  ) async {
+      dynamic ticketId,
+      ) async {
     if (ticketId == null) return [];
 
     final parsedTicketId =
-        int.tryParse(ticketId.toString());
+    int.tryParse(ticketId.toString());
 
     if (parsedTicketId == null) {
       debugPrint('Invalid ticket ID: $ticketId');
@@ -157,7 +159,7 @@ String get _baseUrl {
       );
 
       final response =
-          await _openapi.dio.get<List<dynamic>>(
+      await _openapi.dio.get<List<dynamic>>(
         '/api/attachments',
         queryParameters: {
           'ticketId.equals': parsedTicketId,
@@ -174,20 +176,20 @@ String get _baseUrl {
         if (row is! Map) continue;
 
         final attachment =
-            Map<String, dynamic>.from(row);
+        Map<String, dynamic>.from(row);
 
         attachments.add(attachment);
 
         debugPrint(
           'Attachment found: '
-          '${attachment['fileName']} '
-          '| ID: ${attachment['id']}',
+              '${attachment['fileName']} '
+              '| ID: ${attachment['id']}',
         );
       }
 
       debugPrint(
         'Ticket $parsedTicketId: '
-        '${attachments.length} attachments',
+            '${attachments.length} attachments',
       );
 
       return attachments;
@@ -214,17 +216,17 @@ String get _baseUrl {
   // ==========================================
 
   Future<void> _fetchAttachmentsForTicket(
-    Map<String, dynamic> ticket,
-  ) async {
+      Map<String, dynamic> ticket,
+      ) async {
     final ticketId = ticket['id'];
 
     final attachments =
-        await _loadAttachments(ticketId);
+    await _loadAttachments(ticketId);
 
     if (!mounted) return;
 
     final index = _tickets.indexWhere(
-      (item) => item['id'] == ticketId,
+          (item) => item['id'] == ticketId,
     );
 
     if (index == -1) return;
@@ -236,12 +238,12 @@ String get _baseUrl {
 
     debugPrint(
       'Ticket $ticketId attachment fetching completed: '
-      '${attachments.length}',
+          '${attachments.length}',
     );
   }
 
   // ==========================================
-  // LOAD TICKETS 
+  // LOAD TICKETS
   // ==========================================
 
   Future<void> _loadTickets({
@@ -272,7 +274,7 @@ String get _baseUrl {
       debugPrint('Loading tickets from $_baseUrl');
 
       final response =
-          await _openapi.dio.get<List<dynamic>>(
+      await _openapi.dio.get<List<dynamic>>(
         '/api/tickets',
         queryParameters: {
           'page': _page,
@@ -284,39 +286,39 @@ String get _baseUrl {
       final rows = response.data ?? [];
 
       final loadedTickets =
-          <Map<String, dynamic>>[];
+      <Map<String, dynamic>>[];
 
       for (final item in rows) {
         if (item is! Map) continue;
 
         final ticketMap =
-            Map<String, dynamic>.from(item);
+        Map<String, dynamic>.from(item);
 
         final ticketId = ticketMap['id'];
 
         final reporterValue =
-            ticketMap['reportedBy'];
+        ticketMap['reportedBy'];
 
         final Map<String, dynamic>? reporterMap =
-            reporterValue is Map
-                ? Map<String, dynamic>.from(
-                    reporterValue,
-                  )
-                : null;
+        reporterValue is Map
+            ? Map<String, dynamic>.from(
+          reporterValue,
+        )
+            : null;
 
         loadedTickets.add({
           ...ticketMap,
           'id': ticketId,
           'ticketNumber': ticketId?.toString(),
           'description':
-              ticketMap['title'] ??
+          ticketMap['title'] ??
               ticketMap['description'] ??
               'No description provided.',
           'status':
-              ticketMap['status']?.toString() ??
+          ticketMap['status']?.toString() ??
               'SUBMITTED',
           'createdBy':
-              reporterMap?['login']?.toString() ??
+          reporterMap?['login']?.toString() ??
               ticketMap['createdBy']?.toString(),
           'attachments': <Map<String, dynamic>>[],
           'attachmentsLoading': true,
@@ -348,7 +350,7 @@ String get _baseUrl {
       setState(() {
         _isLoading = false;
         _error =
-            'Could not load tickets. Check your server connection.  ${error.message}  ${error.response?.statusCode} ' ;
+        'Could not load tickets. Check your server connection.  ${error.message}  ${error.response?.statusCode} ' ;
       });
     } catch (error, stackTrace) {
       if (!mounted) return;
@@ -368,10 +370,10 @@ String get _baseUrl {
   // ==========================================
 
   String _value(
-    Map<String, dynamic> map,
-    List<String> keys, {
-    String fallback = '',
-  }) {
+      Map<String, dynamic> map,
+      List<String> keys, {
+        String fallback = '',
+      }) {
     for (final key in keys) {
       final value = map[key];
 
@@ -385,8 +387,8 @@ String get _baseUrl {
   }
 
   String _ticketNumber(
-    Map<String, dynamic> ticket,
-  ) {
+      Map<String, dynamic> ticket,
+      ) {
     return _value(
       ticket,
       ['ticketNumber', 'id'],
@@ -395,8 +397,8 @@ String get _baseUrl {
   }
 
   String _description(
-    Map<String, dynamic> ticket,
-  ) {
+      Map<String, dynamic> ticket,
+      ) {
     return _value(
       ticket,
       ['description', 'title'],
@@ -405,8 +407,8 @@ String get _baseUrl {
   }
 
   String _status(
-    Map<String, dynamic> ticket,
-  ) {
+      Map<String, dynamic> ticket,
+      ) {
     return _value(
       ticket,
       ['status'],
@@ -415,8 +417,8 @@ String get _baseUrl {
   }
 
   String _reporter(
-    Map<String, dynamic> ticket,
-  ) {
+      Map<String, dynamic> ticket,
+      ) {
     return _value(
       ticket,
       ['createdBy'],
@@ -429,12 +431,12 @@ String get _baseUrl {
   // ==========================================
 
   Uint8List? _getImageBytes(
-    Map<String, dynamic> attachment,
-  ) {
+      Map<String, dynamic> attachment,
+      ) {
     final rawValue =
         attachment['file'] ??
-        attachment['fileData'] ??
-        attachment['content'];
+            attachment['fileData'] ??
+            attachment['content'];
 
     if (rawValue == null) return null;
 
@@ -485,8 +487,8 @@ String get _baseUrl {
   // ==========================================
 
   String? _getImageUrl(
-    Map<String, dynamic> attachment,
-  ) {
+      Map<String, dynamic> attachment,
+      ) {
     final path = _value(
       attachment,
       [
@@ -501,22 +503,22 @@ String get _baseUrl {
     if (path.isEmpty) return null;
 
     final normalizedPath =
-        path.replaceAll('\\', '/');
+    path.replaceAll('\\', '/');
 
     final uri = Uri.tryParse(normalizedPath);
 
     if (uri != null &&
         (uri.scheme == 'http' ||
-         uri.scheme == 'https')) {
+            uri.scheme == 'https')) {
       return uri.toString();
     }
 
     final baseUri = Uri.parse(_baseUrl);
 
     final absolutePath =
-        normalizedPath.startsWith('/')
-            ? normalizedPath
-            : '/$normalizedPath';
+    normalizedPath.startsWith('/')
+        ? normalizedPath
+        : '/$normalizedPath';
 
     final encodedPath = absolutePath
         .split('/')
@@ -531,9 +533,9 @@ String get _baseUrl {
   // ==========================================
 
   Widget _buildAttachmentImage(
-    Map<String, dynamic> attachment, {
-    required BoxFit fit,
-  }) {
+      Map<String, dynamic> attachment, {
+        required BoxFit fit,
+      }) {
     final bytes = _getImageBytes(attachment);
 
     if (bytes != null && bytes.isNotEmpty) {
@@ -549,7 +551,7 @@ String get _baseUrl {
       );
     }
 
-    final url = _getImageUrl(attachment);   
+    final url = _getImageUrl(attachment);
 
     if (url == null) {
       return _brokenImage();
@@ -561,10 +563,10 @@ String get _baseUrl {
       fit: fit,
       width: double.infinity,
       loadingBuilder: (
-        context,
-        child,
-        progress,
-      ) {
+          context,
+          child,
+          progress,
+          ) {
         if (progress == null) return child;
 
         return const Center(
@@ -597,9 +599,9 @@ String get _baseUrl {
   // ==========================================
 
   void _openImageViewer(
-    List<Map<String, dynamic>> attachments,
-    int initialIndex,
-  ) {
+      List<Map<String, dynamic>> attachments,
+      int initialIndex,
+      ) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -618,8 +620,8 @@ String get _baseUrl {
   // ==========================================
 
   Widget _buildTicketGallery(
-    List<Map<String, dynamic>> attachments,
-  ) {
+      List<Map<String, dynamic>> attachments,
+      ) {
     if (attachments.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -673,11 +675,11 @@ String get _baseUrl {
         vertical: 7,
       ),
       decoration:
-          TicketDashboardStyles.statusDecoration(status),
+      TicketDashboardStyles.statusDecoration(status),
       child: Text(
         status.replaceAll('_', ' '),
         style:
-            TicketDashboardStyles.statusTextStyle(status),
+        TicketDashboardStyles.statusTextStyle(status),
       ),
     );
   }
@@ -701,20 +703,20 @@ String get _baseUrl {
   // ==========================================
 
   Widget _ticketCard(
-    Map<String, dynamic> ticket,
-  ) {
+      Map<String, dynamic> ticket,
+      ) {
     final status = _status(ticket);
     final reporter = _reporter(ticket);
     final ticketNo = _ticketNumber(ticket);
 
     final attachments =
         (ticket['attachments'] as List?)
-                ?.whereType<Map>()
-                .map(
-                  (item) =>
-                      Map<String, dynamic>.from(item),
-                )
-                .toList() ??
+            ?.whereType<Map>()
+            .map(
+              (item) =>
+          Map<String, dynamic>.from(item),
+        )
+            .toList() ??
             <Map<String, dynamic>>[];
 
     final isAttachmentLoading =
@@ -737,7 +739,7 @@ String get _baseUrl {
                 const CircleAvatar(
                   radius: 20,
                   backgroundColor:
-                      TicketDashboardStyles.avatarBackground,
+                  TicketDashboardStyles.avatarBackground,
                   child: Icon(
                     Icons.person,
                     color: Colors.white70,
@@ -749,14 +751,14 @@ String get _baseUrl {
                 Expanded(
                   child: Column(
                     crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    CrossAxisAlignment.start,
                     children: [
                       Text(
                         '@$reporter',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
-                            TicketDashboardStyles.username,
+                        TicketDashboardStyles.username,
                       ),
 
                       const SizedBox(height: 3),
@@ -764,7 +766,7 @@ String get _baseUrl {
                       Text(
                         'Ticket #$ticketNo',
                         style:
-                            TicketDashboardStyles.ticketNumber,
+                        TicketDashboardStyles.ticketNumber,
                       ),
                     ],
                   ),
@@ -789,7 +791,7 @@ String get _baseUrl {
                 height: 190,
                 width: double.infinity,
                 decoration:
-                    TicketDashboardStyles.imageDecoration(),
+                TicketDashboardStyles.imageDecoration(),
                 child: const Center(
                   child: CircularProgressIndicator(),
                 ),
@@ -876,7 +878,7 @@ String get _baseUrl {
       return _messageState(
         icon: Icons.inbox_outlined,
         message:
-            'No tickets yet. Be the first to report an issue.',
+        'No tickets yet. Be the first to report an issue.',
         buttonText: 'Reload',
         onPressed: () =>
             _loadTickets(refresh: true),
@@ -1042,7 +1044,7 @@ String get _baseUrl {
         color: TicketDashboardStyles.primary,
 
         backgroundColor: TicketDashboardStyles.card,
-         
+
         onRefresh: () =>
             _loadTickets(refresh: true),
         child: _buildFeed(),
@@ -1051,7 +1053,7 @@ String get _baseUrl {
 
 
 
- bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: BottomNavigationBar(
         backgroundColor: TicketDashboardStyles.appBar,
         selectedItemColor: Colors.white,
         unselectedItemColor: Colors.white54,
@@ -1060,25 +1062,34 @@ String get _baseUrl {
 
         // screen and widgets navigations
 
-       onTap: (index) {
-  if (index == 2) {
-    // Raise Ticket
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const TicketPage(),
-      ),
-    );
-  } else if (index == 3) {
-    // My Tickets
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const UserTicketsPage(),
-      ),
-    );
-  }
-},
+        onTap: (index) {
+          if (index == 2) {
+            // Raise Ticket
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const TicketPage(),
+              ),
+            );
+          } else if (index == 3) {
+            // My Tickets
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserTicketsPage(),
+              ),
+            );
+          }else if (index == 4) {
+            // Profile
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserProfilePage(),
+              ),
+            );
+          }
+
+        },
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -1131,8 +1142,8 @@ class _TicketImageCarousel extends StatefulWidget {
   final ValueChanged<int> onImageTap;
 
   final Widget Function(
-    Map<String, dynamic> attachment,
-  ) imageBuilder;
+      Map<String, dynamic> attachment,
+      ) imageBuilder;
 
   @override
   State<_TicketImageCarousel> createState() =>
@@ -1242,7 +1253,7 @@ class _TicketImageCarouselState
                       vertical: 6,
                     ),
                     decoration:
-                        TicketDashboardStyles.imageCounterDecoration(),
+                    TicketDashboardStyles.imageCounterDecoration(),
                     child: Text(
                       '${_currentIndex + 1} / ${widget.attachments.length}',
                       style: const TextStyle(
@@ -1265,7 +1276,7 @@ class _TicketImageCarouselState
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
             widget.attachments.length,
-            (index) {
+                (index) {
               final isSelected =
                   index == _currentIndex;
 
@@ -1277,7 +1288,7 @@ class _TicketImageCarouselState
                 width: isSelected ? 18 : 7,
                 height: 7,
                 decoration:
-                    TicketDashboardStyles.pageIndicator(
+                TicketDashboardStyles.pageIndicator(
                   selected: isSelected,
                 ),
               );
@@ -1335,12 +1346,12 @@ class _AttachmentViewerPageState
   }
 
   Uint8List? _getImageBytes(
-    Map<String, dynamic> attachment,
-  ) {
+      Map<String, dynamic> attachment,
+      ) {
     final rawValue =
         attachment['file'] ??
-        attachment['fileData'] ??
-        attachment['content'];
+            attachment['fileData'] ??
+            attachment['content'];
 
     if (rawValue == null) return null;
 
@@ -1382,34 +1393,34 @@ class _AttachmentViewerPageState
   }
 
   String? _getImageUrl(
-    Map<String, dynamic> attachment,
-  ) {
+      Map<String, dynamic> attachment,
+      ) {
     final path = (
-      attachment['downloadUrl'] ??
-      attachment['url'] ??
-      attachment['imageUrl'] ??
-      attachment['filePath'] ??
-      attachment['path'] ??
-      ''
+        attachment['downloadUrl'] ??
+            attachment['url'] ??
+            attachment['imageUrl'] ??
+            attachment['filePath'] ??
+            attachment['path'] ??
+            ''
     ).toString().trim();
 
     if (path.isEmpty) return null;
 
     final normalizedPath =
-        path.replaceAll('\\', '/');
+    path.replaceAll('\\', '/');
 
     final uri = Uri.tryParse(normalizedPath);
 
     if (uri != null &&
         (uri.scheme == 'http' ||
-         uri.scheme == 'https')) {
+            uri.scheme == 'https')) {
       return uri.toString();
     }
 
     final absolutePath =
-        normalizedPath.startsWith('/')
-            ? normalizedPath
-            : '/$normalizedPath';
+    normalizedPath.startsWith('/')
+        ? normalizedPath
+        : '/$normalizedPath';
 
     final encodedPath = absolutePath
         .split('/')
@@ -1422,8 +1433,8 @@ class _AttachmentViewerPageState
   }
 
   Widget _buildFullImage(
-    Map<String, dynamic> attachment,
-  ) {
+      Map<String, dynamic> attachment,
+      ) {
     final bytes = _getImageBytes(attachment);
 
     if (bytes != null) {
@@ -1447,10 +1458,10 @@ class _AttachmentViewerPageState
       headers: widget.headers,
       fit: BoxFit.contain,
       loadingBuilder: (
-        context,
-        child,
-        progress,
-      ) {
+          context,
+          child,
+          progress,
+          ) {
         if (progress == null) return child;
 
         return const Center(
@@ -1494,7 +1505,7 @@ class _AttachmentViewerPageState
 
         title: Text(
           'Image ${_currentIndex + 1} '
-          'of ${widget.attachments.length}',
+              'of ${widget.attachments.length}',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 16,
@@ -1526,7 +1537,7 @@ class _AttachmentViewerPageState
               },
             ),
 
-               if (widget.attachments.length > 1)
+            if (widget.attachments.length > 1)
               Positioned(
                 bottom: 25,
                 left: 0,
@@ -1581,7 +1592,7 @@ class _SpotFixTopToggle extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(3),
         decoration:
-            TicketDashboardStyles.toggleDecoration(
+        TicketDashboardStyles.toggleDecoration(
           value: value,
         ),
         child: AnimatedAlign(
@@ -1594,7 +1605,7 @@ class _SpotFixTopToggle extends StatelessWidget {
             width: 22,
             height: 22,
             decoration:
-                TicketDashboardStyles.toggleCircleDecoration(
+            TicketDashboardStyles.toggleCircleDecoration(
               value: value,
             ),
             child: const Icon(

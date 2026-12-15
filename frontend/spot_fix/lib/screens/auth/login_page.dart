@@ -103,11 +103,11 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleIdToken(String idToken) async {
     if (!mounted || _isSigningIn) return;
     setState(() => _isSigningIn = true);
-   // const String apiBaseUrl =
-    //String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8081');
+    const String apiBaseUrl =
+    String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8081');
     try {
       final api = Openapi(basePathOverride: apiBaseUrl);
-      final response = await ApliClient.instance.openapi.getAuthenticateControllerApi().authenticateWithGoogle(
+      final response = await api.getAuthenticateControllerApi().authenticateWithGoogle(
         googleLoginVM: GoogleLoginVM(
               (b) => b..idToken = idToken,
         ),
