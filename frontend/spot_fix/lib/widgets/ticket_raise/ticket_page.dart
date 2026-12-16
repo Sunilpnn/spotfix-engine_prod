@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -8,23 +7,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart' as picker;
+import 'package:openapi/openapi.dart';
 
 import '../../services/attachment_upload_service.dart';
+// ADJUST THIS PATH to where your token_storage.dart file lives.
+import '../../services/token_storage.dart';
 import '../../widgets/image_picker/image_picker.dart';
 import '../../widgets/speech_to_text/speech_to_text.dart';
-
-
-import 'package:openapi/openapi.dart';
 
 class TicketPage extends StatefulWidget {
   const TicketPage({
     super.key,
     this.baseUrl,
     this.token,
+    required this.currentUserId, // backend id of the logged-in user
   });
 
   final String? baseUrl;
   final String? token;
+  final int currentUserId;
 
   @override
   State<TicketPage> createState() => _TicketPageState();
@@ -45,6 +46,7 @@ class _TicketAttachment {
 class _TicketPageState extends State<TicketPage> {
   late final Dio _dio;
   late final AttachmentUploadService _attachmentUploadService;
+  final TokenStorage _tokenStorage = TokenStorage();
 
   final TextEditingController _descriptionController =
       TextEditingController();
@@ -62,7 +64,6 @@ class _TicketPageState extends State<TicketPage> {
   bool _isSearchingLocation = false;
   bool _hasSearchedLocation = false;
 
-  // FIX 1: Correct generic List declaration.
   List<Map<String, dynamic>> _locationSearchResults = [];
 
   double? _latitude;
@@ -74,32 +75,47 @@ class _TicketPageState extends State<TicketPage> {
         ..._imageAttachments,
       ];
 
-//openapi base url
-@override
-void initState() {
-  super.initState();
+  // --------------------------------------------------
+  // INIT
+  // --------------------------------------------------
 
-  // Use the generated OpenAPI base URL.
-  // Allow an optional base URL override from the parent widget.
-  final resolvedBaseUrl = widget.baseUrl ?? Openapi.basePath;
+  @override
+  void initState() {
+    super.initState();
 
-  debugPrint('[TICKET INIT] Generated Base URL: $resolvedBaseUrl');
+    final resolvedBaseUrl = widget.baseUrl ?? Openapi.basePath;
 
-  _dio = Dio(
-    BaseOptions(
-      baseUrl: resolvedBaseUrl,
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: {
-        'Content-Type': 'application/json',
-        if (widget.token != null && widget.token!.isNotEmpty)
-          'Authorization': 'Bearer ${widget.token}',
-      },
-    ),
-  );
+    debugPrint('[TICKET INIT] Base URL: $resolvedBaseUrl');
+    debugPrint('[TICKET INIT] currentUserId: ${widget.currentUserId}');
 
-  _attachmentUploadService = AttachmentUploadService(_dio);
-}
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: resolvedBaseUrl,
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        headers: {
+          'Content-Type': 'application/json',
+          if (widget.token != null && widget.token!.isNotEmpty)
+            'Authorization': 'Bearer ${widget.token}',
+        },
+      ),
+    );
+
+    // Always send the latest saved access token (overrides the one above).
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final saved = await _tokenStorage.readAccessToken();
+          if (saved != null && saved.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $saved';
+          }
+          handler.next(options);
+        },
+      ),
+    );
+
+    _attachmentUploadService = AttachmentUploadService(_dio);
+  }
 
   // --------------------------------------------------
   // SPEECH TO TEXT
@@ -122,11 +138,9 @@ void initState() {
     List<picker.XFile> images,
   ) async {
     try {
-      final remaining =
-          _maxAttachments - _attachments.length;
+      final remaining = _maxAttachments - _attachments.length;
 
-      final available =
-          remaining - _imageAttachments.length;
+      final available = remaining - _imageAttachments.length;
 
       if (available <= 0) {
         _showMessage(
@@ -181,8 +195,7 @@ void initState() {
 
   Future<void> _selectAttachments() async {
     try {
-      final remaining =
-          _maxAttachments - _allAttachments.length;
+      final remaining = _maxAttachments - _allAttachments.length;
 
       if (remaining <= 0) {
         _showMessage(
@@ -191,8 +204,7 @@ void initState() {
         return;
       }
 
-      final List<PlatformFile> result =
-          await FilePicker.pickFiles(
+      final List<PlatformFile> result = await FilePicker.pickFiles(
         type: FileType.any,
       );
 
@@ -263,8 +275,7 @@ void initState() {
   // --------------------------------------------------
 
   bool _isImageFile(String fileName) {
-    final extension =
-        fileName.split('.').last.toLowerCase();
+    final extension = fileName.split('.').last.toLowerCase();
 
     return [
       'jpg',
@@ -277,8 +288,7 @@ void initState() {
   }
 
   String _getMimeType(String fileName) {
-    final extension =
-        fileName.split('.').last.toLowerCase();
+    final extension = fileName.split('.').last.toLowerCase();
 
     switch (extension) {
       case 'jpg':
@@ -343,16 +353,13 @@ void initState() {
         receiveTimeout: const Duration(seconds: 15),
         headers: const {
           'Accept': 'application/json',
-          'User-Agent':
-              'SpotFixFlutterApp/1.0 (com.example.spot_fix)',
+          'User-Agent': 'SpotFixFlutterApp/1.0 (com.example.spot_fix)',
         },
       ),
     );
 
     try {
-      debugPrint(
-        '========== TICKET LOCATION SEARCH START ==========',
-      );
+      debugPrint('========== TICKET LOCATION SEARCH START ==========');
 
       final response = await searchDio.get(
         '/search',
@@ -376,14 +383,10 @@ void initState() {
         );
       }
 
-      // FIX 2: Correct generic List declaration.
-      final List<Map<String, dynamic>> results =
-          responseData
-              .whereType<Map>()
-              .map(
-                (item) => Map<String, dynamic>.from(item),
-              )
-              .toList();
+      final List<Map<String, dynamic>> results = responseData
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
 
       if (!mounted) return;
 
@@ -400,9 +403,7 @@ void initState() {
         );
       }
     } on DioException catch (e, stackTrace) {
-      debugPrint(
-        '========== MANUAL LOCATION API ERROR ==========',
-      );
+      debugPrint('========== MANUAL LOCATION API ERROR ==========');
       debugPrint('Dio type: ${e.type}');
       debugPrint('Message: ${e.message}');
       debugPrint('URL: ${e.requestOptions.uri}');
@@ -411,9 +412,7 @@ void initState() {
       debugPrintStack(stackTrace: stackTrace);
 
       if (mounted) {
-        _showMessage(
-          'Location API failed: ${e.message}',
-        );
+        _showMessage('Location API failed: ${e.message}');
       }
     } catch (error, stackTrace) {
       debugPrint('[MANUAL LOCATION UNKNOWN ERROR]');
@@ -435,9 +434,7 @@ void initState() {
         });
       }
 
-      debugPrint(
-        '========== TICKET LOCATION SEARCH END ==========',
-      );
+      debugPrint('========== TICKET LOCATION SEARCH END ==========');
     }
   }
 
@@ -445,26 +442,13 @@ void initState() {
   // SELECT SEARCHED LOCATION
   // --------------------------------------------------
 
-  void _selectSearchedLocation(
-    Map<String, dynamic> place,
-  ) {
-    final latitude = double.tryParse(
-      place['lat']?.toString() ?? '',
-    );
+  void _selectSearchedLocation(Map<String, dynamic> place) {
+    final latitude = double.tryParse(place['lat']?.toString() ?? '');
+    final longitude = double.tryParse(place['lon']?.toString() ?? '');
+    final address = place['display_name']?.toString() ?? '';
 
-    final longitude = double.tryParse(
-      place['lon']?.toString() ?? '',
-    );
-
-    final address =
-        place['display_name']?.toString() ?? '';
-
-    if (latitude == null ||
-        longitude == null ||
-        address.isEmpty) {
-      _showMessage(
-        'Unable to use this location.',
-      );
+    if (latitude == null || longitude == null || address.isEmpty) {
+      _showMessage('Unable to use this location.');
       return;
     }
 
@@ -502,17 +486,14 @@ void initState() {
 
       debugPrint('[GPS 1] Checking location service...');
 
-      final serviceEnabled =
-          await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
       debugPrint('[GPS 1] Service enabled: $serviceEnabled');
 
       if (!serviceEnabled) {
         debugPrint('[GPS ERROR] Mobile GPS is disabled.');
 
-        _showMessage(
-          'Please enable GPS on your mobile.',
-        );
+        _showMessage('Please enable GPS on your mobile.');
 
         await Geolocator.openLocationSettings();
         return;
@@ -520,16 +501,14 @@ void initState() {
 
       debugPrint('[GPS 2] Checking permission...');
 
-      LocationPermission permission =
-          await Geolocator.checkPermission();
+      LocationPermission permission = await Geolocator.checkPermission();
 
       debugPrint('[GPS 2] Permission: $permission');
 
       if (permission == LocationPermission.denied) {
         debugPrint('[GPS 3] Requesting location permission...');
 
-        permission =
-            await Geolocator.requestPermission();
+        permission = await Geolocator.requestPermission();
 
         debugPrint('[GPS 3] Permission result: $permission');
       }
@@ -548,17 +527,14 @@ void initState() {
       if (permission == LocationPermission.denied) {
         debugPrint('[GPS ERROR] User denied location permission.');
 
-        _showMessage(
-          'Location permission denied.',
-        );
+        _showMessage('Location permission denied.');
 
         return;
       }
 
       debugPrint('[GPS 4] Requesting current position...');
 
-      final position =
-          await Geolocator.getCurrentPosition(
+      final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
           timeLimit: Duration(seconds: 25),
@@ -586,9 +562,7 @@ void initState() {
         _hasSearchedLocation = false;
       });
 
-      _showMessage(
-        'Current location received.',
-      );
+      _showMessage('Current location received.');
 
       debugPrint('========== GPS DEBUG SUCCESS ==========');
     } on TimeoutException catch (e, stackTrace) {
@@ -622,9 +596,7 @@ void initState() {
       debugPrint('Error: $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _showMessage(
-        'Unable to get current location.',
-      );
+      _showMessage('Unable to get current location.');
     } finally {
       if (mounted) {
         setState(() {
@@ -652,15 +624,12 @@ void initState() {
         return _locationId;
       }
 
-      final address =
-          _locationController.text.trim();
+      final address = _locationController.text.trim();
 
       if (address.isEmpty) {
         debugPrint('[SAVE LOCATION ERROR] Address is empty.');
 
-        _showMessage(
-          'Please enter a location.',
-        );
+        _showMessage('Please enter a location.');
 
         return null;
       }
@@ -695,18 +664,14 @@ void initState() {
           '[SAVE LOCATION ERROR] ID not found: ${response.data}',
         );
 
-        _showMessage(
-          'Location was saved, but its ID was not returned.',
-        );
+        _showMessage('Location was saved, but its ID was not returned.');
 
         return null;
       }
 
       _locationId = id;
 
-      debugPrint(
-        '[SAVE LOCATION SUCCESS] Saved _locationId: $_locationId',
-      );
+      debugPrint('[SAVE LOCATION SUCCESS] Saved _locationId: $_locationId');
 
       return id;
     } on DioException catch (e, stackTrace) {
@@ -719,7 +684,7 @@ void initState() {
       debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
-        'Unable to save location: ${e.message}',
+        'Unable to save location (${e.response?.statusCode}): ${e.message}',
       );
 
       return null;
@@ -729,9 +694,7 @@ void initState() {
       debugPrint('Error: $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _showMessage(
-        'Unable to save location.',
-      );
+      _showMessage('Unable to save location.');
 
       return null;
     } finally {
@@ -745,9 +708,7 @@ void initState() {
 
   int? _extractId(dynamic data) {
     if (data is Map) {
-      final value = data['id'] ??
-          data['ticketId'] ??
-          data['locationId'];
+      final value = data['id'] ?? data['ticketId'] ?? data['locationId'];
 
       if (value != null) {
         return int.tryParse(value.toString());
@@ -766,34 +727,22 @@ void initState() {
   // --------------------------------------------------
 
   bool _validateTicketContent() {
-    final description =
-        _descriptionController.text.trim();
+    final description = _descriptionController.text.trim();
 
-    debugPrint(
-      '[VALIDATE] Description length: ${description.length}',
-    );
+    debugPrint('[VALIDATE] Description length: ${description.length}');
 
     if (description.isEmpty) {
-      _showMessage(
-        'Please enter a ticket description.',
-      );
-
+      _showMessage('Please enter a ticket description.');
       return false;
     }
 
     if (description.length < 10) {
-      _showMessage(
-        'Description must contain at least 10 characters.',
-      );
-
+      _showMessage('Description must contain at least 10 characters.');
       return false;
     }
 
     if (description.length > 2000) {
-      _showMessage(
-        'Description cannot exceed 2000 characters.',
-      );
-
+      _showMessage('Description cannot exceed 2000 characters.');
       return false;
     }
 
@@ -806,8 +755,7 @@ void initState() {
 
   Future<int?> _createTicket(int locationId) async {
     try {
-      final description =
-          _descriptionController.text.trim();
+      final description = _descriptionController.text.trim();
 
       final response = await _dio.post(
         '/api/tickets',
@@ -815,25 +763,20 @@ void initState() {
           'title': description.length > 50
               ? description.substring(0, 50)
               : description,
-
           'description': description,
-
           'location': {
             'id': locationId,
           },
-
           'status': 'OPEN',
           'priority': 'MEDIUM',
           'visibility': 'PUBLIC',
           'category': 'OTHER',
-
-          'createdDate':
-              DateTime.now().toUtc().toIso8601String(),
-
+          'createdDate': DateTime.now().toUtc().toIso8601String(),
           'deleted': false,
 
+          // The logged-in user (no longer hard-coded to admin id 1).
           'reportedBy': {
-            'id': 1,
+            'id': widget.currentUserId,
           },
 
           'ward': {
@@ -848,13 +791,9 @@ void initState() {
       final id = _extractId(response.data);
 
       if (id == null) {
-        debugPrint(
-          '[CREATE TICKET ERROR] Ticket ID missing.',
-        );
+        debugPrint('[CREATE TICKET ERROR] Ticket ID missing.');
 
-        _showMessage(
-          'Ticket created, but ticket ID was not returned.',
-        );
+        _showMessage('Ticket created, but ticket ID was not returned.');
       }
 
       return id;
@@ -868,7 +807,7 @@ void initState() {
       debugPrintStack(stackTrace: stackTrace);
 
       _showMessage(
-        'Unable to create ticket: ${e.message}',
+        'Unable to create ticket (${e.response?.statusCode}): ${e.message}',
       );
 
       return null;
@@ -876,9 +815,7 @@ void initState() {
       debugPrint('[CREATE TICKET UNKNOWN ERROR] $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _showMessage(
-        'Unable to create ticket.',
-      );
+      _showMessage('Unable to create ticket.');
 
       return null;
     }
@@ -894,21 +831,16 @@ void initState() {
           (attachment) => TicketAttachmentInput(
             fileName: attachment.fileName,
             bytes: attachment.bytes,
-            mimeType: _getMimeType(
-              attachment.fileName,
-            ),
-            isImage: _isImageFile(
-              attachment.fileName,
-            ),
+            mimeType: _getMimeType(attachment.fileName),
+            isImage: _isImageFile(attachment.fileName),
           ),
         )
         .toList();
 
-    final result =
-        await _attachmentUploadService.uploadTicketAttachments(
+    final result = await _attachmentUploadService.uploadTicketAttachments(
       ticketId: ticketId,
       attachments: inputs,
-      uploadedByUserId: 1,
+      uploadedByUserId: widget.currentUserId,
     );
 
     return result.allUploaded;
@@ -934,9 +866,7 @@ void initState() {
     if (_locationController.text.trim().isEmpty) {
       debugPrint('[SUBMIT BLOCKED] Location text is empty.');
 
-      _showMessage(
-        'Please select or enter a location.',
-      );
+      _showMessage('Please select or enter a location.');
 
       return;
     }
@@ -973,8 +903,7 @@ void initState() {
       if (_allAttachments.isNotEmpty) {
         debugPrint('[SUBMIT STEP 3] Uploading attachments...');
 
-        attachmentsUploaded =
-            await _uploadAttachments(ticketId);
+        attachmentsUploaded = await _uploadAttachments(ticketId);
 
         debugPrint(
           '[SUBMIT STEP 3] Upload success: $attachmentsUploaded',
@@ -984,9 +913,7 @@ void initState() {
       if (!mounted) return;
 
       if (attachmentsUploaded) {
-        _showMessage(
-          'Ticket created successfully!',
-        );
+        _showMessage('Ticket created successfully!');
       } else {
         _showMessage(
           'Ticket created, but some attachments failed to upload.',
@@ -1013,9 +940,7 @@ void initState() {
       debugPrint('[TICKET CREATION UNKNOWN ERROR] $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _showMessage(
-        'Something went wrong while creating the ticket.',
-      );
+      _showMessage('Something went wrong while creating the ticket.');
     } finally {
       if (mounted) {
         setState(() {
@@ -1197,9 +1122,8 @@ void initState() {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _isSearchingLocation
-                      ? null
-                      : _searchLocation,
+                  onPressed:
+                      _isSearchingLocation ? null : _searchLocation,
                   icon: _isSearchingLocation
                       ? const SizedBox(
                           width: 18,
@@ -1235,8 +1159,7 @@ void initState() {
                     separatorBuilder: (_, __) =>
                         const Divider(height: 1),
                     itemBuilder: (context, index) {
-                      final place =
-                          _locationSearchResults[index];
+                      final place = _locationSearchResults[index];
 
                       return ListTile(
                         dense: true,
@@ -1249,8 +1172,7 @@ void initState() {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        onTap: () =>
-                            _selectSearchedLocation(place),
+                        onTap: () => _selectSearchedLocation(place),
                       );
                     },
                   ),
@@ -1274,9 +1196,8 @@ void initState() {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _isGettingLocation
-                      ? null
-                      : _getCurrentLocation,
+                  onPressed:
+                      _isGettingLocation ? null : _getCurrentLocation,
                   icon: _isGettingLocation
                       ? const SizedBox(
                           width: 18,
@@ -1286,9 +1207,7 @@ void initState() {
                           ),
                         )
                       : const Icon(Icons.my_location),
-                  label: const Text(
-                    'Use Current Location',
-                  ),
+                  label: const Text('Use Current Location'),
                 ),
               ),
 
@@ -1337,8 +1256,7 @@ void initState() {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _allAttachments.length >=
-                          _maxAttachments
+                  onPressed: _allAttachments.length >= _maxAttachments
                       ? null
                       : _selectAttachments,
                   icon: const Icon(Icons.attach_file),
@@ -1356,9 +1274,8 @@ void initState() {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _isLoading
-                      ? null
-                      : _ticketAndAttachmentsCreation,
+                  onPressed:
+                      _isLoading ? null : _ticketAndAttachmentsCreation,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,

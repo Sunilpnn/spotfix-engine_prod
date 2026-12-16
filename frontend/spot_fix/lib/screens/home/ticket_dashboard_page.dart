@@ -8,15 +8,17 @@ import 'package:openapi/openapi.dart';
 import 'ticket_dashboard_styles.dart';
 import '../../widgets/ticket_raise/ticket_page.dart';
 import '../../screens/my_tickets/user_tickets_page.dart';
-import '../../screens/my_tickets/user_tickets_page.dart';
+
 import '../../screens/search/ticket_search_page.dart';
 import '../profile/user_profile_page.dart';
+import '../../services/token_storage.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
     super.key,
     this.baseUrl,
     this.token,
+    this.currentUserId,
     this.pageSize = 10,
     this.initialToggleValue = true,
     this.onToggleChanged,
@@ -24,6 +26,7 @@ class TicketDashboardPage extends StatefulWidget {
 
   final String? baseUrl;
   final String? token;
+  final int? currentUserId;
   final int pageSize;
   final bool initialToggleValue;
   final ValueChanged<bool>? onToggleChanged;
@@ -50,6 +53,9 @@ class _TicketDashboardPageState
 
   String? _error;
 
+  String? _token;
+  int? _userId;
+
 
 //open api base url connection 
 
@@ -65,14 +71,13 @@ String get _baseUrl {
 
 
   Map<String, String> get _imageHeaders {
-    final token = widget.token?.trim();
+    final token = _token?.trim();
 
     if (token == null || token.isEmpty) {
       return {};
     }
 
     return {
-	
       'Authorization': 'Bearer $token',
     };
   }
@@ -82,8 +87,8 @@ String get _baseUrl {
     super.initState();
 
     _isTopToggleOn = widget.initialToggleValue;
-
-    final token = widget.token?.trim();
+    _userId = widget.currentUserId;
+    _token = widget.token?.trim();
 
     final dio = Dio(
       BaseOptions(
@@ -93,8 +98,19 @@ String get _baseUrl {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
-          if (token != null && token.isNotEmpty)
-            'Authorization': 'Bearer $token',
+        },
+      ),
+    );
+
+    // Adds the token to every request, even if it is loaded after Dio is created.
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final t = _token;
+          if (t != null && t.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $t';
+          }
+          handler.next(options);
         },
       ),
     );
@@ -109,13 +125,55 @@ String get _baseUrl {
       ),
     );
 
-  _openapi = Openapi(
-  dio: dio,
-);
+    _openapi = Openapi(dio: dio);
 
     _scrollController.addListener(_onScroll);
 
+    _init();
+  }
+
+  // Loads the stored token (if none was passed in) and then the first page.
+  Future<void> _init() async {
+    if (_token == null || _token!.isEmpty) {
+      try {
+        final stored = await TokenStorage().readAccessToken();
+        if (stored != null && stored.isNotEmpty) {
+          _token = stored;
+        }
+      } catch (e) {
+        debugPrint('Token read failed: $e');
+      }
+    }
+
+    _userId ??= _userIdFromJwt(_token);
+
+    if (!mounted) return;
+
+    setState(() {});
     _loadTickets();
+  }
+
+  /// Reads the user id from the JWT payload.
+  /// Adjust the claim names below to match your token.
+  int? _userIdFromJwt(String? jwt) {
+    if (jwt == null || jwt.isEmpty) return null;
+
+    try {
+      final parts = jwt.split('.');
+      if (parts.length != 3) return null;
+
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      ) as Map<String, dynamic>;
+
+      for (final key in ['userId', 'user_id', 'id', 'uid']) {
+        final v = payload[key];
+        if (v is num) return v.toInt();
+        if (v is String && int.tryParse(v) != null) return int.parse(v);
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   // ==========================================
@@ -870,7 +928,7 @@ String get _baseUrl {
       return _messageState(
         icon: Icons.cloud_off_rounded,
         message: _error!,
-        buttonText: 'Try again' + _error! ,
+        buttonText: 'Try again',
         onPressed: () => _loadTickets(),
       );
     }
@@ -1054,7 +1112,7 @@ String get _baseUrl {
 
 
 
- bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: BottomNavigationBar(
         backgroundColor: TicketDashboardStyles.appBar,
         selectedItemColor: Colors.white,
         unselectedItemColor: Colors.white54,
@@ -1072,23 +1130,32 @@ String get _baseUrl {
         builder: (context) => const TicketSearchPage(),
       ),
     );
-  } else if (index == 2) {
+  }  else if (index == 2) {
     // Raise Ticket
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const TicketPage(),
+        builder: (context) => TicketPage(
+          baseUrl: _baseUrl,
+          token: _token,
+          currentUserId: _userId ?? 0,
+        ),
       ),
     );
-  } else if (index == 3) {
-    // My Tickets
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const UserTicketsPage(),
+  }  else if (index == 3) {
+  // My Tickets
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => UserTicketsPage(
+        baseUrl: _baseUrl,
+        token: _token,
+        userId: _userId,
       ),
-    );
-  }else if (index == 4) {
+    ),
+  );
+}
+  else if (index == 4) {
     // Profile
     Navigator.push(
       context,

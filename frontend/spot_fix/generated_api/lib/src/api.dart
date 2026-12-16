@@ -38,7 +38,7 @@ import 'package:openapi/src/api/work_assignment_resource_api.dart';
 import 'package:openapi/src/api/work_plan_resource_api.dart';
 
 class Openapi {
-  static const String basePath = r'http://10.43.201.89:8081';
+  static const String basePath = r'http://10.204.164.138:8081';
 
 
   final Dio dio;
