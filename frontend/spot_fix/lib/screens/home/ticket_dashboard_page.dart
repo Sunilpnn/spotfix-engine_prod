@@ -8,7 +8,9 @@ import 'package:openapi/openapi.dart';
 import 'ticket_dashboard_styles.dart';
 import '../../widgets/ticket_raise/ticket_page.dart';
 import '../../screens/my_tickets/user_tickets_page.dart';
+import '../../screens/my_tickets/user_tickets_page.dart';
 import '../../screens/search/ticket_search_page.dart';
+import '../profile/user_profile_page.dart';
 
 class TicketDashboardPage extends StatefulWidget {
   const TicketDashboardPage({
@@ -1086,8 +1088,17 @@ String get _baseUrl {
         builder: (context) => const UserTicketsPage(),
       ),
     );
+  }else if (index == 4) {
+    // Profile
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const UserProfilePage(),
+      ),
+    );
   }
-},
+
+      },
 
 
         items: const [

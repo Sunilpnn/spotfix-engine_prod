@@ -15,7 +15,6 @@ class TokenStorage {
     required String accessToken,
     required String refreshToken,
   }) async {
-
     if (accessToken.isEmpty || refreshToken.isEmpty) {
       throw ArgumentError('Both tokens are required.');
     }
@@ -57,12 +56,20 @@ class TokenStorage {
     try {
       final parts = jwt.split('.');
       if (parts.length != 3) return null;
-      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final payload = utf8.decode(
+          base64Url.decode(base64Url.normalize(parts[1])));
       final exp = (jsonDecode(payload) as Map<String, dynamic>)['exp'];
       if (exp is! num) return null;
-      return DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000, isUtc: true);
+      return DateTime.fromMillisecondsSinceEpoch(
+          exp.toInt() * 1000, isUtc: true);
     } catch (_) {
       return null;
     }
   }
+// lib/services/token_storage.dart
+
+// ... your existing TokenStorage class ...
 }
+
+
+

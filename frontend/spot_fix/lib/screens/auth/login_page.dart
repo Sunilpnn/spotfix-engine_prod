@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:spot_fix/screens/home/ticket_dashboard_page.dart';
 import 'package:spot_fix/screens/auth/register_page.dart';
 import 'package:spot_fix/services/google_auth_service.dart';
+import 'package:spot_fix/services/api_client.dart';
+import 'package:spot_fix/services/current_user.dart';
 import 'package:openapi/openapi.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:spot_fix/services/token_storage.dart';
@@ -42,6 +44,23 @@ class _LoginPageState extends State<LoginPage> {
     });
 
 
+  }
+
+  //************helper method**************
+  /// Loads the logged-in user's profile into the shared holder.
+  /// Never throws: a failure here must not block login.
+  Future<void> _loadCurrentUser() async {
+    try {
+      final response =
+      await ApiClient.instance.openapi.getAccountResourceApi().getAccount();
+      final dto = response.data;
+      if (dto != null) {
+        CurrentUser.instance.set(UserProfile.fromAccount(dto));
+      }
+    } catch (e) {
+      CurrentUser.instance.clear();
+      debugPrint('Could not load current user: $e');
+    }
   }
 
   Future<void> initializeGoogle() async {
@@ -107,21 +126,24 @@ class _LoginPageState extends State<LoginPage> {
         refreshToken: refreshToken,
       );
       // Verify tokens after saving
-      final savedAccessToken = await _tokenStorage.readAccessToken();
+      /*final savedAccessToken = await _tokenStorage.readAccessToken();
       final savedRefreshToken = await _tokenStorage.readRefreshToken();
 
       debugPrint('AFTER LOGIN - Access token stored: ${savedAccessToken != null}');
-      debugPrint('AFTER LOGIN - Refresh token stored: ${savedRefreshToken != null}');
+      debugPrint('AFTER LOGIN - Refresh token stored: ${savedRefreshToken != null}');*/
 
+
+// Load the user BEFORE navigating, so the dashboard has the name ready.
+      await _loadCurrentUser();
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const TicketDashboardPage()),
       );
       //debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
-      ScaffoldMessenger.of(context).showSnackBar(
+      /*ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Signed in. App JWT received.')),
-      );
+      );*/
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
