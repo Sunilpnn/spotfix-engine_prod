@@ -70,22 +70,6 @@ class TokenStorage {
 
 // ... your existing TokenStorage class ...
 }
-  class UserSession {
-  static String? login;
-  static String? imageUrl;
-  static String? fullName;
 
-  static void setUser({String? loginName, String? avatarUrl, String? name}) {
-  login = loginName;
-  imageUrl = avatarUrl;
-  fullName = name;
-  }
-
-  static void clear() {
-  login = null;
-  imageUrl = null;
-  fullName = null;
-  }
-  }
 
 
