@@ -9,6 +9,7 @@ class UserProfile {
     this.lastName,
     this.email,
     this.imageUrl,
+    this.authorities = const [],
   });
 
   final String login;
@@ -16,6 +17,7 @@ class UserProfile {
   final String? lastName;
   final String? email;
   final String? imageUrl;
+  final List<String> authorities;
 
   /// Built from the backend's GET /api/account response.
   factory UserProfile.fromAccount(AdminUserDTO dto) {
@@ -25,8 +27,12 @@ class UserProfile {
       lastName: dto.lastName,
       email: dto.email,
       imageUrl: dto.imageUrl,
+      authorities: dto.authorities?.toList() ?? const [],
     );
   }
+
+  bool get isPanchayatPresident =>
+      authorities.contains('ROLE_PANCHAYAT_PRESIDENT');
 
   /// First name + last name, then email, then login.
   String get displayName {
