@@ -1138,7 +1138,7 @@ String get _baseUrl {
         builder: (context) => TicketPage(
           baseUrl: _baseUrl,
           token: _token,
-          currentUserId: _userId ?? 0,
+          currentUserId: _userId ??1,
         ),
       ),
     );
