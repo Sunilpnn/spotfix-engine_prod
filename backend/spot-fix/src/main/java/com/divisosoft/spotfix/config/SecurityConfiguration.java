@@ -55,8 +55,12 @@ public class SecurityConfiguration {
                     .requestMatchers("/management/info").permitAll()
                     .requestMatchers("/management/prometheus").permitAll()
                     .requestMatchers("/management/**").permitAll()
+
+                    //// Restrict ticket status updates (PATCH/PUT) strictly to Panchayat President
+                    .requestMatchers(HttpMethod.PATCH,"/api/tickets/**").hasAuthority(AuthoritiesConstants.PANCHAYAT_PRESIDENT)
+                    .requestMatchers(HttpMethod.PUT, "/api/tickets/**").hasAuthority(AuthoritiesConstants.PANCHAYAT_PRESIDENT)
             )
-            
+
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(exceptions ->
                 exceptions
