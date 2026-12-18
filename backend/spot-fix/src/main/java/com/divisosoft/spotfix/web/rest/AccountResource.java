@@ -21,6 +21,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
 
 /**
  * REST controller for managing the current user's account.
@@ -85,6 +94,38 @@ public class AccountResource {
      * @param key the activation key.
      * @throws RuntimeException {@code 500 (Internal Server Error)} if the user couldn't be activated.
      */
+
+    @PostMapping(value = "/account/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> uploadAvatar(@RequestParam("file") MultipartFile file) throws IOException {
+        String login = SecurityUtils.getCurrentUserLogin()
+            .orElseThrow(() -> new AccountResourceException("Current user login not found"));
+
+        if (file.isEmpty()) {
+            throw new BadRequestAlertException("Avatar file cannot be empty", "user", "emptyfile");
+        }
+
+        Path uploadDir = Paths.get("uploads/avatars");
+        Files.createDirectories(uploadDir);
+
+        String ext = Optional.ofNullable(file.getOriginalFilename())
+            .filter(f -> f.contains("."))
+            .map(f -> f.substring(f.lastIndexOf(".")))
+            .orElse(".jpg");
+
+        String filename = login + "_" + System.currentTimeMillis() + ext;
+        Path target = uploadDir.resolve(filename);
+        Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+
+        String avatarUrl = "/uploads/avatars/" + filename;
+
+        userRepository.findOneByLogin(login).ifPresent(user -> {
+            user.setImageUrl(avatarUrl);
+            userRepository.save(user);
+        });
+
+        return ResponseEntity.ok(Map.of("imageUrl", avatarUrl));
+    }
+
     @GetMapping("/activate")
     public void activateAccount(@RequestParam(value = "key") String key) {
         LOG.debug("REST request to activate account");
