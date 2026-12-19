@@ -46,3 +46,5 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Uploaded files created while testing
+backend/spot-fix/uploads/
