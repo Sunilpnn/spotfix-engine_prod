@@ -8,4 +8,5 @@ public enum UserRole {
     WARD_MEMBER,
     PANCHAYAT_SECRETARY,
     ADMIN,
+    PANCHAYAT_PRESIDENT,
 }

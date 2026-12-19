@@ -39,12 +39,22 @@ public class SecurityConfiguration {
                 // prettier-ignore
                 authz
                     .requestMatchers(HttpMethod.POST, "/api/authenticate").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/authenticate/google").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/authenticate").permitAll()
                     .requestMatchers("/api/register").permitAll()
                     .requestMatchers("/api/activate").permitAll()
 
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
+
+                    // Allow loading uploaded avatar/attachment images
+                    .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+
+
+                    //// Restrict ticket status updates (PATCH/PUT) strictly to Panchayat President
+                    .requestMatchers(HttpMethod.PATCH,"/api/tickets/**").hasAuthority(AuthoritiesConstants.PANCHAYAT_PRESIDENT)
+                    .requestMatchers(HttpMethod.PUT, "/api/tickets/**").hasAuthority(AuthoritiesConstants.PANCHAYAT_PRESIDENT)
+
 
                     .requestMatchers("/v3/api-docs/**").permitAll()
                     .requestMatchers("/swagger-ui/**").permitAll()
@@ -55,8 +65,10 @@ public class SecurityConfiguration {
                     .requestMatchers("/management/info").permitAll()
                     .requestMatchers("/management/prometheus").permitAll()
                     .requestMatchers("/management/**").permitAll()
+
+
             )
-            
+
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(exceptions ->
                 exceptions

@@ -9,6 +9,7 @@ import 'package:spot_fix/services/current_user.dart';
 import 'package:openapi/openapi.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:spot_fix/services/token_storage.dart';
+import 'package:spot_fix/screens/president/president_dashboard_page.dart';
 import 'package:spot_fix/widgets/google_button_stub.dart'
 if (dart.library.js_interop) 'package:spot_fix/widgets/google_button_web.dart';
 
@@ -136,9 +137,15 @@ class _LoginPageState extends State<LoginPage> {
 // Load the user BEFORE navigating, so the dashboard has the name ready.
       await _loadCurrentUser();
       if (!mounted) return;
+      final isPresident =
+          CurrentUser.instance.profile?.isPanchayatPresident ?? false;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const TicketDashboardPage()),
+        MaterialPageRoute(
+          builder: (context) => isPresident
+              ? const PresidentDashboardPage()
+              : const TicketDashboardPage(),
+        ),
       );
       //debugPrint('APP JWT: $jwt'); // TEMPORARY, remove after testing
       /*ScaffoldMessenger.of(context).showSnackBar(

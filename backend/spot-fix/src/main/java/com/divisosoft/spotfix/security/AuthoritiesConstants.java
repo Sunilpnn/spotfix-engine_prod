@@ -11,5 +11,6 @@ public final class AuthoritiesConstants {
 
     public static final String ANONYMOUS = "ROLE_ANONYMOUS";
 
+    public static final String PANCHAYAT_PRESIDENT="ROLE_PANCHAYAT_PRESIDENT";
     private AuthoritiesConstants() {}
 }
