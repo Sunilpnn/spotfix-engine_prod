@@ -750,12 +750,602 @@ class _TicketPageState extends State<TicketPage> {
   }
 
   // --------------------------------------------------
+  // INFER CATEGORY FROM DESCRIPTION
+  // --------------------------------------------------
+
+ String _inferCategoryFromDescription(String description) {
+   final text = description.toLowerCase().trim();
+
+   bool hasAny(List<String> keywords) {
+     return keywords.any((keyword) => text.contains(keyword));
+   }
+
+   // 1. STREET LIGHT
+   if (hasAny([
+     // English
+     'street light',
+     'streetlight',
+     'street lamp',
+     'road light',
+     'road lamp',
+     'lamp post',
+     'light pole',
+     'light not working',
+     'light not glowing',
+     'dark street',
+     'dark road',
+     'broken street light',
+     'blinking street light',
+     'flickering light',
+     'no street light',
+     'street light repair',
+
+     // Malayalam
+     'തെരുവ് വിളക്ക്',
+     'വഴിവിളക്ക്',
+     'സ്ട്രീറ്റ് ലൈറ്റ്',
+     'വിളക്ക് കത്തുന്നില്ല',
+     'വിളക്ക് പ്രവർത്തിക്കുന്നില്ല',
+     'റോഡിൽ വെളിച്ചമില്ല',
+     'വഴിയിൽ വെളിച്ചമില്ല',
+     'വിളക്ക് തകരാറിൽ',
+     'തെരുവിൽ ഇരുട്ട്',
+     'തെരുവ് വിളക്ക് തകർന്നു',
+     'വിളക്ക് മിന്നുന്നു',
+     'വഴിവിളക്ക് പ്രവർത്തിക്കുന്നില്ല',
+     'ലൈറ്റ് കത്തുന്നില്ല',
+     'ലൈറ്റ് തകരാറിലാണ്',
+     'വെളിച്ചമില്ല',
+
+     // Hindi
+     'स्ट्रीट लाइट',
+     'सड़क की बत्ती',
+     'सड़क की लाइट',
+     'गली की लाइट',
+     'लाइट खराब है',
+     'लाइट नहीं जल रही',
+     'लाइट बंद है',
+     'स्ट्रीट लाइट खराब',
+     'रास्ते में अंधेरा',
+     'सड़क पर अंधेरा',
+     'लाइट टूट गई',
+     'बल्ब खराब',
+     'रोशनी नहीं है',
+     'स्ट्रीट लाइट बंद',
+     'सड़क पर रोशनी नहीं',
+   ])) {
+     return 'STREET_LIGHT';
+   }
+
+   // 2. ELECTRICITY
+   if (hasAny([
+     // English
+     'electricity problem',
+     'electric problem',
+     'electricity supply',
+     'power cut',
+     'power failure',
+     'power outage',
+     'power interruption',
+     'no electricity',
+     'electric wire',
+     'electric cable',
+     'electric pole',
+     'hanging wire',
+     'broken wire',
+     'low voltage',
+     'high voltage',
+     'voltage fluctuation',
+     'short circuit',
+     'electric shock',
+     'electric sparks',
+     'transformer problem',
+     'transformer damage',
+     'fuse blown',
+     'kseb',
+     'electric line damage',
+     'electricity connection',
+
+     // Malayalam
+     'കറന്റ്',
+     'വൈദ്യുതി',
+     'വൈദ്യുതി തടസ്സം',
+     'വൈദ്യുതി പോസ്റ്റ്',
+     'വൈദ്യുതി കമ്പി',
+     'വൈദ്യുതി വയർ',
+     'ട്രാൻസ്ഫോർമർ',
+     'ഫ്യൂസ്',
+     'വോൾട്ടേജ്',
+     'ഷോർട്ട് സർക്യൂട്ട്',
+     'വൈദ്യുതി ഇല്ല',
+     'കമ്പി പൊട്ടി',
+     'തീപ്പൊരി',
+     'കറന്റ് പോകുന്നു',
+     'വൈദ്യുതി വിതരണം',
+     'വൈദ്യുതി ലൈൻ തകരാർ',
+     'വൈദ്യുതി കണക്ഷൻ',
+     'കറന്റ് ലഭിക്കുന്നില്ല',
+     'വൈദ്യുതി അപകടം',
+     'വൈദ്യുതി കമ്പി താഴ്ന്നു',
+
+     // Hindi
+     'बिजली',
+     'बिजली नहीं है',
+     'बिजली कटौती',
+     'बिजली की समस्या',
+     'बिजली की आपूर्ति',
+     'बिजली का तार',
+     'टूटा हुआ तार',
+     'बिजली का खंभा',
+     'ट्रांसफार्मर',
+     'कम वोल्टेज',
+     'हाई वोल्टेज',
+     'शॉर्ट सर्किट',
+     'बिजली का झटका',
+     'तार में आग',
+     'फ्यूज उड़ गया',
+     'बिजली बार बार जा रही है',
+     'बिजली की लाइन खराब',
+     'बिजली सप्लाई बंद',
+     'बिजली का तार टूट गया',
+     'बिजली की लाइन में खराबी',
+   ])) {
+     return 'ELECTRICITY';
+   }
+
+   // 3. DRAINAGE
+   if (hasAny([
+     // English
+     'drainage',
+     'drain problem',
+     'blocked drain',
+     'open drain',
+     'drain overflow',
+     'sewage',
+     'sewer',
+     'sewage leakage',
+     'wastewater',
+     'dirty drainage water',
+     'drain blockage',
+     'water logging',
+     'stagnant water',
+     'drain cleaning',
+     'broken drainage',
+     'drain full',
+     'drain water overflow',
+     'sewer blockage',
+     'blocked sewer',
+     'drain is blocked',
+
+     // Malayalam
+     'ഓട',
+     'ഓട അടഞ്ഞു',
+     'ഓടയിലെ വെള്ളം',
+     'മലിനജലം',
+     'മഴവെള്ളച്ചാൽ',
+     'ഓട നിറഞ്ഞു',
+     'മാലിന്യജലം',
+     'ഓടയിൽ മാലിന്യം',
+     'വെള്ളക്കെട്ട്',
+     'ഓട വൃത്തിയാക്കണം',
+     'ഓട പൊട്ടി',
+     'ഓടയിലെ തടസ്സം',
+     'മഴവെള്ളം ഒഴുകുന്നില്ല',
+     'ഓടയിലെ വെള്ളം കവിഞ്ഞൊഴുകുന്നു',
+     'അഴുക്കുചാൽ',
+     'അഴുക്കുചാൽ അടഞ്ഞു',
+
+     // Hindi
+     'नाली',
+     'नाली जाम',
+     'नाली बंद',
+     'नाली में पानी',
+     'नाली का पानी',
+     'नाली ओवरफ्लो',
+     'गंदी नाली',
+     'नाली की सफाई',
+     'नाली टूट गई',
+     'सीवर',
+     'सीवेज',
+     'गंदा पानी बह रहा है',
+     'जलभराव',
+     'पानी जमा है',
+     'नाली में कचरा',
+     'नाली से बदबू',
+     'नाली का पानी सड़क पर',
+     'नाली की मरम्मत',
+   ])) {
+     return 'DRAINAGE';
+   }
+
+   // 4. WATER SUPPLY
+   if (hasAny([
+     // English
+     'water supply',
+     'water shortage',
+     'no water supply',
+     'no drinking water',
+     'drinking water',
+     'water leakage',
+     'water leak',
+     'pipe leakage',
+     'broken water pipe',
+     'burst pipe',
+     'water connection',
+     'water tap',
+     'water tank',
+     'low water pressure',
+     'irregular water supply',
+     'contaminated water',
+     'dirty drinking water',
+     'water not coming',
+     'tap not working',
+     'water pipeline damage',
+
+     // Malayalam
+     'വെള്ളം',
+     'കുടിവെള്ളം',
+     'ജലക്ഷാമം',
+     'പൈപ്പ്',
+     'വെള്ളം ചോരുന്നു',
+     'വെള്ളം വരുന്നില്ല',
+     'വെള്ളത്തിന് ക്ഷാമം',
+     'കുടിവെള്ള പ്രശ്നം',
+     'വാട്ടർ ടാങ്ക്',
+     'ടാപ്പ്',
+     'പൈപ്പ് പൊട്ടി',
+     'വെള്ളം മലിനമായി',
+     'ജലവിതരണം',
+     'കുടിവെള്ള വിതരണം',
+     'വെള്ളത്തിന്റെ കുറവ്',
+     'കുടിവെള്ള ക്ഷാമം',
+     'പൈപ്പ് ചോർച്ച',
+     'ടാപ്പിൽ വെള്ളമില്ല',
+
+     // Hindi
+     'पानी',
+     'पीने का पानी',
+     'पानी की कमी',
+     'पानी नहीं आ रहा',
+     'पानी की सप्लाई',
+     'पानी की आपूर्ति',
+     'पाइप लीकेज',
+     'पाइप टूट गया',
+     'पानी का पाइप',
+     'नल खराब',
+     'नल से पानी नहीं',
+     'पानी का रिसाव',
+     'गंदा पीने का पानी',
+     'पानी की टंकी',
+     'कम पानी का दबाव',
+     'पानी की समस्या',
+     'पानी की सप्लाई बंद',
+     'पीने के पानी की कमी',
+   ])) {
+     return 'WATER_SUPPLY';
+   }
+
+   // 5. ROAD DAMAGE
+   if (hasAny([
+     // English
+     'road damage',
+     'damaged road',
+     'bad road',
+     'broken road',
+     'pothole',
+     'road hole',
+     'road crack',
+     'road repair',
+     'road construction',
+     'damaged footpath',
+     'broken footpath',
+     'road erosion',
+     'unsafe road',
+     'muddy road',
+     'highway damage',
+     'road surface damage',
+     'road sinking',
+     'road collapsed',
+     'footpath damage',
+
+     // Malayalam
+     'റോഡ്',
+     'റോഡിലെ കുഴി',
+     'റോഡ് തകർന്നു',
+     'റോഡ് പൊട്ടി',
+     'റോഡ് നന്നാക്കണം',
+     'റോഡിൽ കുഴികൾ',
+     'റോഡിൽ വെള്ളക്കെട്ട്',
+     'നടപ്പാത തകർന്നു',
+     'റോഡ് അപകടാവസ്ഥയിൽ',
+     'റോഡ് അറ്റകുറ്റപ്പണി',
+     'റോഡ് ഇടിഞ്ഞു',
+     'റോഡ് തകർച്ച',
+     'റോഡ് നിർമ്മാണം',
+     'റോഡിൽ വിള്ളൽ',
+     'ടാർ റോഡ് തകർന്നു',
+
+     // Hindi
+     'सड़क',
+     'सड़क खराब',
+     'सड़क टूट गई',
+     'सड़क में गड्ढा',
+     'सड़क पर गड्ढे',
+     'गड्ढे भरने',
+     'सड़क की मरम्मत',
+     'खराब सड़क',
+     'टूटी हुई सड़क',
+     'सड़क निर्माण',
+     'सड़क धंस गई',
+     'फुटपाथ टूटा',
+     'रास्ता खराब',
+     'सड़क पर कीचड़',
+     'सड़क पर पानी जमा',
+     'सड़क पर दरार',
+     'सड़क की हालत खराब',
+   ])) {
+     return 'ROAD_DAMAGE';
+   }
+
+   // 6. GARBAGE
+   if (hasAny([
+     // English
+     'garbage',
+     'waste',
+     'trash',
+     'rubbish',
+     'plastic waste',
+     'garbage collection',
+     'waste collection',
+     'garbage dumping',
+     'illegal dumping',
+     'waste disposal',
+     'garbage pile',
+     'overflowing dustbin',
+     'public dumping',
+     'food waste',
+     'burning garbage',
+     'garbage removal',
+     'waste accumulation',
+     'dumping waste',
+     'littering',
+
+     // Malayalam
+     'മാലിന്യം',
+     'ചവറ്',
+     'മാലിന്യ നിക്ഷേപം',
+     'ചവറ് ശേഖരണം',
+     'പ്ലാസ്റ്റിക് മാലിന്യം',
+     'മാലിന്യം നീക്കം',
+     'മാലിന്യം കുന്നുകൂടി',
+     'ചവറ്റുകുട്ട',
+     'മാലിന്യം കത്തിക്കുന്നു',
+     'മാലിന്യം തള്ളുന്നു',
+     'പൊതുസ്ഥലത്ത് മാലിന്യം',
+     'ജൈവ മാലിന്യം',
+     'അജൈവ മാലിന്യം',
+     'ചവറ് നീക്കം ചെയ്യണം',
+     'മാലിന്യ ശേഖരണം',
+
+     // Hindi
+     'कचरा',
+     'कूड़ा',
+     'कचरा जमा',
+     'कचरा नहीं उठाया',
+     'कचरा संग्रह',
+     'कचरा फेंकना',
+     'कचरे का ढेर',
+     'प्लास्टिक कचरा',
+     'गीला कचरा',
+     'सूखा कचरा',
+     'कचरा जलाना',
+     'कूड़ेदान',
+     'कचरा प्रबंधन',
+     'कचरा सड़क पर',
+     'कचरा हटाना',
+     'सार्वजनिक जगह पर कचरा',
+     'कूड़ा उठाने की समस्या',
+   ])) {
+     return 'GARBAGE';
+   }
+
+   // 7. TREE
+   if (hasAny([
+     // English
+     'fallen tree',
+     'tree falling',
+     'dangerous tree',
+     'tree branch',
+     'broken tree',
+     'tree removal',
+     'tree cutting',
+     'overgrown tree',
+     'tree blocking road',
+     'tree blocking traffic',
+     'dead tree',
+     'dry tree',
+     'hanging branches',
+     'uprooted tree',
+     'tree hazard',
+     'fallen branches',
+     'tree damage',
+     'tree about to fall',
+
+     // Malayalam
+     'മരം വീണു',
+     'മരം കടപുഴകി',
+     'അപകടകരമായ മരം',
+     'മരക്കൊമ്പ്',
+     'മരച്ചില്ല',
+     'മരം മുറിക്കണം',
+     'ഉണങ്ങിയ മരം',
+     'മരം റോഡിൽ വീണു',
+     'മരക്കൊമ്പ് ഒടിഞ്ഞു',
+     'മരം വീഴാൻ സാധ്യത',
+     'മരച്ചില്ല വീണു',
+     'മരം അപകടാവസ്ഥയിൽ',
+     'റോഡിൽ മരം വീണു',
+     'മരം നീക്കം ചെയ്യണം',
+
+     // Hindi
+     'पेड़ गिर गया',
+     'पेड़ गिरने का खतरा',
+     'पेड़ की शाखा',
+     'पेड़ की टहनी',
+     'सूखा पेड़',
+     'खतरनाक पेड़',
+     'पेड़ टूट गया',
+     'पेड़ सड़क पर गिरा',
+     'पेड़ हटाना',
+     'पेड़ काटना',
+     'टूटी हुई शाखा',
+     'गिरा हुआ पेड़',
+     'पेड़ से खतरा',
+     'पेड़ उखड़ गया',
+     'पेड़ की वजह से रास्ता बंद',
+   ])) {
+     return 'TREE';
+   }
+
+   // 8. HEALTH AND SANITATION
+   if (hasAny([
+     // English
+     'sanitation',
+     'public health',
+     'mosquito',
+     'mosquito breeding',
+     'mosquito infestation',
+     'bad smell',
+     'foul smell',
+     'dirty surroundings',
+     'unhygienic',
+     'health hazard',
+     'disease spreading',
+     'rat problem',
+     'stray animal',
+     'dead animal',
+     'public hygiene',
+     'insect infestation',
+     'health problem',
+     'unclean public area',
+
+     // Malayalam
+     'കൊതുക്',
+     'കൊതുക് ശല്യം',
+     'ദുർഗന്ധം',
+     'ആരോഗ്യ പ്രശ്നം',
+     'ശുചിത്വ പ്രശ്നം',
+     'വൃത്തിഹീനം',
+     'എലി ശല്യം',
+     'ചത്ത മൃഗം',
+     'രോഗം പടരുന്നു',
+     'ശുചീകരണം',
+     'പകർച്ചവ്യാധി',
+     'ആരോഗ്യ ഭീഷണി',
+     'ഈച്ച ശല്യം',
+     'പൊതുജനാരോഗ്യം',
+     'അശുചിത്വം',
+     'കൊതുക് പെരുകുന്നു',
+
+     // Hindi
+     'स्वच्छता',
+     'सफाई की समस्या',
+     'मच्छर',
+     'मच्छरों का प्रकोप',
+     'बदबू',
+     'गंदी जगह',
+     'गंदगी',
+     'बीमारी फैल रही है',
+     'स्वास्थ्य समस्या',
+     'सार्वजनिक स्वास्थ्य',
+     'चूहों की समस्या',
+     'मृत जानवर',
+     'मरा हुआ जानवर',
+     'कीटों का प्रकोप',
+     'अस्वच्छ वातावरण',
+     'संक्रामक बीमारी',
+     'मक्खियों की समस्या',
+     'स्वच्छता की समस्या',
+   ])) {
+     return 'HEALTH_AND_SANITATION';
+   }
+
+   // 9. PUBLIC INFRASTRUCTURE
+   if (hasAny([
+     // English
+     'public infrastructure',
+     'bridge damage',
+     'damaged bridge',
+     'broken bridge',
+     'bus shelter',
+     'bus stop',
+     'public toilet',
+     'public building',
+     'community hall',
+     'culvert damage',
+     'damaged culvert',
+     'public park',
+     'park damage',
+     'damaged handrail',
+     'broken public property',
+     'public facility',
+     'community centre',
+     'public staircase',
+     'public playground',
+
+     // Malayalam
+     'പാലം',
+     'പാലം തകർന്നു',
+     'ബസ് കാത്തിരിപ്പ് കേന്ദ്രം',
+     'ബസ് സ്റ്റോപ്പ്',
+     'പൊതു ശൗചാലയം',
+     'പൊതു കെട്ടിടം',
+     'കമ്മ്യൂണിറ്റി ഹാൾ',
+     'പാർക്ക്',
+     'പൊതു സൗകര്യം',
+     'പൊതു സ്വത്ത്',
+     'പൊതു കളിസ്ഥലം',
+     'പൊതു കെട്ടിടം തകർന്നു',
+     'പൊതു ശൗചാലയം തകരാറിൽ',
+     'പാലം അറ്റകുറ്റപ്പണി',
+     'ബസ് കാത്തിരിപ്പ് കേന്ദ്രം തകർന്നു',
+
+     // Hindi
+     'पुल',
+     'पुल टूट गया',
+     'क्षतिग्रस्त पुल',
+     'बस स्टॉप',
+     'बस शेल्टर',
+     'सार्वजनिक शौचालय',
+     'सामुदायिक भवन',
+     'सार्वजनिक भवन',
+     'सार्वजनिक पार्क',
+     'पार्क खराब',
+     'नाली पुलिया',
+     'पुलिया टूट गई',
+     'सार्वजनिक सुविधा',
+     'सार्वजनिक संपत्ति',
+     'बस प्रतीक्षालय',
+     'सार्वजनिक खेल का मैदान',
+     'सामुदायिक केंद्र',
+   ])) {
+     return 'PUBLIC_INFRASTRUCTURE';
+   }
+
+   // 10. OTHER
+   return 'OTHER';
+ }
+
+  // --------------------------------------------------
   // CREATE TICKET
   // --------------------------------------------------
 
   Future<int?> _createTicket(int locationId) async {
     try {
       final description = _descriptionController.text.trim();
+      final category = _inferCategoryFromDescription(description);
+
+      debugPrint('[CREATE TICKET] Detected Category: $category');
 
       final response = await _dio.post(
         '/api/tickets',
@@ -770,7 +1360,7 @@ class _TicketPageState extends State<TicketPage> {
           'status': 'OPEN',
           'priority': 'MEDIUM',
           'visibility': 'PUBLIC',
-          'category': 'OTHER',
+          'category': category,
           'createdDate': DateTime.now().toUtc().toIso8601String(),
           'deleted': false,
 

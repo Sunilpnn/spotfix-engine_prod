@@ -6,6 +6,7 @@ import 'package:spot_fix/services/current_user.dart';
 import 'package:spot_fix/services/token_storage.dart';
 
 class UserProfilePage extends StatefulWidget {
+
   const UserProfilePage({super.key});
 
   @override
