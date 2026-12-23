@@ -1,6 +1,7 @@
 package com.divisosoft.spotfix.config;
 
 import jakarta.servlet.*;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.web.server.*;
@@ -44,7 +45,7 @@ public class WebConfigurer implements ServletContextInitializer, WebMvcConfigure
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String uploadPath = java.nio.file.Paths.get("uploads")
+        String uploadPath = Path.of("uploads")
             .toAbsolutePath()
             .toUri()
             .toString();
